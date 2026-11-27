@@ -76,19 +76,21 @@ export default function Header() {
           {BRAND.slice(2)}
         </Link>
 
-        <nav className="flex gap-1 overflow-x-auto text-sm" aria-label="Main">
-          {links.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              className={`whitespace-nowrap rounded-lg px-3 py-2 hover:bg-soft ${
-                active(l.href) ? "bg-soft" : ""
-              }`}
-            >
-              {t(l.label)}
-            </Link>
-          ))}
-        </nav>
+        {user?.role !== "ADMIN" && (
+          <nav className="flex gap-1 overflow-x-auto text-sm" aria-label="Main">
+            {links.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                className={`whitespace-nowrap rounded-lg px-3 py-2 hover:bg-soft ${
+                  active(l.href) ? "bg-soft" : ""
+                }`}
+              >
+                {t(l.label)}
+              </Link>
+            ))}
+          </nav>
+        )}
 
         <div className="ml-auto flex items-center gap-2">
           {user && <NotificationBell />}
