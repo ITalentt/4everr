@@ -2,8 +2,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
-import { useLocal } from "@/lib/store";
-import { emptyResume, resumeKey, resumeTitleKey, validateResume, type Resume } from "@/lib/resume";
+import { emptyResume, validateResume, type Resume } from "@/lib/resume";
 import { bad, FieldErr, initials } from "@/lib/ui";
 import { toast } from "@/lib/fx";
 import { archiveResume, createResume, fetchResumes, setPrimaryResume, updateResume, type ResumeRow } from "@/lib/userdata";
@@ -11,8 +10,6 @@ import { archiveResume, createResume, fetchResumes, setPrimaryResume, updateResu
 export default function ResumePage() {
   const { user } = useAuth();
   const { t } = useI18n();
-  const [saved, save] = useLocal<Resume>(resumeKey(user?.email ?? ""), emptyResume);
-  const [savedTitle, saveTitle] = useLocal<string>(resumeTitleKey(user?.email ?? ""), "");
   const [rows, setRows] = useState<ResumeRow[]>([]);
   const [selectedId, setSelectedId] = useState("");
   const [title, setTitle] = useState("");
@@ -20,9 +17,10 @@ export default function ResumePage() {
   const [serverReady, setServerReady] = useState(true);
   const [draft, setDraft] = useState<Resume | null>(null);
   const [sn, setSn] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [tried, setTried] = useState(false);
   const selected = rows.find((x) => x.id === selectedId);
-  const r = draft ?? selected?.content ?? saved;
+  const r = draft ?? selected?.content ?? emptyResume;
   const e = tried ? validateResume(r) : {};
 
   useEffect(() => {
@@ -31,13 +29,13 @@ export default function ResumePage() {
       setRows(items);
       const first = items.find((x) => x.is_primary) ?? items[0];
       if (first) { setSelectedId(first.id); setTitle(first.title); }
-      else setTitle(savedTitle);
+      else { setTitle(""); setDraft(emptyResume); }
       setServerReady(true);
     }).catch(() => {
       setServerReady(false);
-      setTitle(savedTitle);
+      setLoadError(t("Резюме серверден жүктелмеді. База миграцияларын қолданып, қайта жүктеңіз.|Не удалось загрузить резюме с сервера. Примените миграции базы данных и перезагрузите страницу.|Could not load resumes from the server. Apply the database migrations and reload the page."));
     });
-  }, [user, savedTitle]);
+  }, [user, t]);
 
   const set = (k: keyof Resume) => (ev: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setDraft({ ...r, [k]: ev.target.value });
   const setLevel = (i: number, v: number) => setDraft({ ...r, skills: r.skills.map((s, j) => (j === i ? { ...s, level: v } : s)) });
@@ -70,20 +68,13 @@ export default function ResumePage() {
     if (title.trim().length < 2) { toast(t("Резюме атауын кемінде 2 таңбамен жазыңыз|Укажите название резюме длиной от 2 символов|Enter a resume title with at least 2 characters"), ""); return; }
     setBusy(true);
     try {
-      if (!serverReady) {
-        save(r);
-        saveTitle(title.trim());
-        setDraft(null);
-        setTried(false);
-        toast(t("Резюме осы құрылғыда сақталды|Резюме сохранено на этом устройстве|Resume saved on this device"), t("Дерекқор қосылғанда резюмені қайта сақтап, өтінім жіберуге болады.|После подключения базы данных сохраните резюме ещё раз, чтобы откликаться.|Save again after the database is connected to use this resume for applications."));
-        return;
-      }
+      if (!serverReady) throw new Error(t("Резюмені сақтау үшін Supabase миграцияларын қолдану қажет.|Для сохранения резюме нужно применить миграции Supabase.|Apply the Supabase migrations before saving resumes."));
       if (selectedId) await updateResume(selectedId, title, r);
       else {
         const created = await createResume(title, r);
         setSelectedId(created.id);
       }
-      const items = await fetchResumes(); setRows(items); save(r); saveTitle(title.trim()); setDraft(null); setTried(false);
+      const items = await fetchResumes(); setRows(items); setDraft(null); setTried(false);
       toast(t("Резюме сақталды|Резюме сохранено|Resume saved"), t("Жұмыс берушілер жаңа нұсқаны көреді|Работодатели увидят новую версию|Employers will see the new version"));
     } catch (error) { toast(t("Сақтау қатесі|Ошибка сохранения|Save failed"), (error as Error).message); }
     finally { setBusy(false); }
@@ -98,8 +89,15 @@ export default function ResumePage() {
   async function archiveSelected() {
     if (!selectedId || !window.confirm(t("Резюмені мұрағатқа жібересіз бе? Бұрынғы өтінімдер сақталады.|Переместить резюме в архив? Старые отклики сохранятся.|Archive this resume? Existing applications will be retained."))) return;
     try {
-      await archiveResume(selectedId); const items = await fetchResumes(); setRows(items);
-      const next = items.find((x) => x.is_primary) ?? items[0]; setSelectedId(next?.id ?? ""); setTitle(next?.title ?? ""); setDraft(next ? null : emptyResume);
+      await archiveResume(selectedId);
+      let items = await fetchResumes();
+      let next = items.find((x) => x.is_primary) ?? items[0];
+      if (next && !next.is_primary) {
+        await setPrimaryResume(next.id);
+        items = await fetchResumes();
+        next = items.find((x) => x.is_primary) ?? items[0];
+      }
+      setRows(items); setSelectedId(next?.id ?? ""); setTitle(next?.title ?? ""); setDraft(next ? null : emptyResume);
     } catch (error) { toast(t("Мұрағаттау қатесі|Ошибка архивации|Archive failed"), (error as Error).message); }
   }
 
@@ -117,7 +115,7 @@ export default function ResumePage() {
           <button type="button" className="btn btn-s" disabled={!serverReady || !selectedId} onClick={choosePrimary}>{t("Негізгі ету|Сделать основным|Set as primary")}</button>
           <button type="button" className="btn btn-s" disabled={!serverReady || !selectedId} onClick={archiveSelected}>{t("Мұрағаттау|Архивировать|Archive")}</button>
         </div>
-        {!serverReady && <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-mute">{t("Резюме жоғалмауы үшін осы құрылғыда сақталады. Серверге қосылғаннан кейін оны қайта сақтаңыз.|Чтобы резюме не потерялось, оно сохранится на этом устройстве. После подключения сервера сохраните его ещё раз.|The resume is saved on this device so it is not lost. Save it again after the server is connected.")}</p>}
+        {!serverReady && <p role="alert" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-mute">{loadError || t("Резюмені аккаунтқа сақтау үшін Supabase миграцияларын қолданыңыз.|Примените миграции Supabase, чтобы сохранять резюме в аккаунте.|Apply Supabase migrations to store resumes in the account.")}</p>}
         <label className="grid gap-1 text-sm font-semibold">{t("Резюме атауы|Название резюме|Resume title")}<input className="inp" value={title} onChange={(event) => setTitle(event.target.value)} placeholder={t("Мысалы: Frontend әзірлеуші|Например: Frontend разработчик|For example: Frontend developer")} /></label>
         <p className="text-sm text-mute">{t("Барлық өріс міндетті (). Толық резюмесіз өтініш қалдыра алмайсыз.|Все поля обязательны (). Без полного резюме откликнуться нельзя.|All fields are required (*). You cannot apply without a complete resume.")}</p>
 
@@ -159,7 +157,7 @@ export default function ResumePage() {
           </div>
           <FieldErr e={e.skills} />
         </div>
-        <button className="btn btn-p w-fit" disabled={busy} onClick={submit}>{busy ? t("Сақталуда...|Сохранение...|Saving...") : t("Резюмені сақтау|Сохранить резюме|Save resume")}</button>
+        <button className="btn btn-p w-fit" disabled={busy || !serverReady} onClick={submit}>{busy ? t("Сақталуда...|Сохранение...|Saving...") : t("Резюмені сақтау|Сохранить резюме|Save resume")}</button>
       </div>
 
       <aside className="card p-5 lg:sticky lg:top-20 grid gap-3">
