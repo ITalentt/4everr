@@ -5,6 +5,7 @@ import { useI18n } from "@/lib/i18n";
 import AdminLoading from "@/components/AdminLoading";
 
 type Rep = {
+  totals: { users: number; candidates: number; employers: number; verified: number; unverified: number; blocked: number; vacancies: number; published: number; pendingVacancies: number; applications: number; newApplications: number; interviews: number; hired: number; rejected: number };
   week: { users: number; vacancies: number; apps: number };
   month: { users: number; vacancies: number; apps: number };
   dynamics: { day: string; n: number }[];
@@ -26,13 +27,34 @@ export default function AdminReports() {
       try {
         const db = supabase();
         const head = { count: "exact" as const, head: true };
-        const cnt = async (tbl: string, d: number) => (await db.from(tbl).select("id", head).gte("created_at", iso(d))).count ?? 0;
-        const [uW, vW, aW, uM, vM, aM, prof, dirs, top] = await Promise.all([
+        const cnt = async (tbl: string, d?: number, filters: [string, string | boolean][] = []) => {
+          let request = db.from(tbl).select("id", head);
+          if (d !== undefined) request = request.gte("created_at", iso(d));
+          for (const [column, value] of filters) request = request.eq(column, value);
+          const { count, error } = await request;
+          if (error) throw error;
+          return count ?? 0;
+        };
+        const [uW, vW, aW, uM, vM, aM, prof, dirs, top, totalUsers, candidates, employers, verified, unverified, blocked, totalVacancies, published, pendingVacancies, totalApps, newApps, interviews, hired, rejected] = await Promise.all([
           cnt("profiles", 7), cnt("vacancies", 7), cnt("applications", 7),
           cnt("profiles", 30), cnt("vacancies", 30), cnt("applications", 30),
           db.from("profiles").select("created_at").gte("created_at", iso(range)),
           db.from("vacancies").select("direction").not("direction", "is", null),
           db.from("vacancies").select("id, title, company, views").order("views", { ascending: false }).limit(5),
+          cnt("profiles"),
+          cnt("profiles", undefined, [["role", "CANDIDATE"]]),
+          cnt("profiles", undefined, [["role", "EMPLOYER"]]),
+          cnt("profiles", undefined, [["role", "EMPLOYER"], ["verified", true]]),
+          cnt("profiles", undefined, [["role", "EMPLOYER"], ["verified", false]]),
+          cnt("profiles", undefined, [["banned", true]]),
+          cnt("vacancies"),
+          cnt("vacancies", undefined, [["status", "ACTIVE"], ["moderation", "APPROVED"]]),
+          cnt("vacancies", undefined, [["moderation", "PENDING"]]),
+          cnt("applications"),
+          cnt("applications", undefined, [["status", "NEW"]]),
+          cnt("applications", undefined, [["status", "INTERVIEW"]]),
+          cnt("applications", undefined, [["status", "HIRED"]]),
+          cnt("applications", undefined, [["status", "REJECTED"]]),
         ]);
         const byDay: Record<string, number> = {};
         for (let i = range - 1; i >= 0; i--) byDay[iso(i).slice(0, 10)] = 0;
@@ -41,6 +63,22 @@ export default function AdminReports() {
         (dirs.data ?? []).forEach((v: { direction: string }) => { dm[v.direction] = (dm[v.direction] ?? 0) + 1; });
         if (!active) return;
         setR({
+          totals: {
+            users: totalUsers,
+            candidates,
+            employers,
+            verified,
+            unverified,
+            blocked,
+            vacancies: totalVacancies,
+            published,
+            pendingVacancies,
+            applications: totalApps,
+            newApplications: newApps,
+            interviews,
+            hired,
+            rejected,
+          },
           week: { users: uW, vacancies: vW, apps: aW },
           month: { users: uM, vacancies: vM, apps: aM },
           dynamics: Object.entries(byDay).map(([day, n]) => ({ day, n })),
@@ -75,6 +113,32 @@ export default function AdminReports() {
         <Box title={t("Апталық статистика|Статистика за неделю|Weekly statistics")} d={r.week} />
         <Box title={t("Айлық статистика|Статистика за месяц|Monthly statistics")} d={r.month} />
       </div>
+      <section className="grid gap-3">
+        <h2 className="text-lg font-bold text-ink">{t("Жалпы көрсеткіштер|Общие показатели|Overall metrics")}</h2>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {([
+            ["users", "Тіркелген аккаунттар|Зарегистрированные аккаунты|Registered accounts", "Барлық рөлдер|Все роли|All roles"],
+            ["candidates", "Кандидаттар|Кандидаты|Candidates", "Кандидат профилі|Профили кандидатов|Candidate profiles"],
+            ["employers", "Жұмыс берушілер|Работодатели|Employers", "Расталған|Подтверждено|Verified", "verified"],
+            ["unverified", "Расталмаған жұмыс берушілер|Неподтверждённые работодатели|Unverified employers", "Компания растауы|Проверка компании|Company verification"],
+            ["blocked", "Бұғатталған аккаунттар|Заблокированные аккаунты|Blocked accounts", "Қауіпсіздік|Безопасность|Security"],
+            ["vacancies", "Барлық вакансиялар|Все вакансии|All vacancies", "Жалпы|Всего|Total"],
+            ["published", "Жарияланған вакансиялар|Опубликованные вакансии|Published vacancies", "Белсенді және мақұлданған|Активные и одобренные|Active and approved"],
+            ["pendingVacancies", "Тексерудегі вакансиялар|Вакансии на проверке|Vacancies awaiting review", "Модерация|Модерация|Moderation"],
+            ["applications", "Барлық өтінімдер|Все отклики|All applications", "Жалпы|Всего|Total"],
+            ["newApplications", "Жаңа өтінімдер|Новые отклики|New applications", "Қарауды күтуде|Ожидают рассмотрения|Awaiting review"],
+            ["interviews", "Сұхбатқа шақырылғандар|Приглашены на собеседование|Invited to interview", "Өтінім мәртебесі|Статус отклика|Application status"],
+            ["hired", "Қабылданғандар|Приняты|Hired", "Өтінім мәртебесі|Статус отклика|Application status"],
+            ["rejected", "Бас тартылған өтінімдер|Отклонённые отклики|Rejected applications", "Өтінім мәртебесі|Статус отклика|Application status"],
+          ] as const).map(([key, title, hint, extra]) => (
+            <article key={key} className="report-metric rounded-2xl border border-line bg-sf p-4 shadow-sm">
+              <p className="text-xs text-mute">{t(title)}</p>
+              <p className="mt-2 text-2xl font-bold text-brand">{r.totals[key]}</p>
+              <p className="mt-1 text-xs text-mute">{extra === "verified" ? `${r.totals.verified} ${t(hint)}` : t(hint)}</p>
+            </article>
+          ))}
+        </div>
+      </section>
       <section className="rounded-2xl border border-line bg-sf p-5">
         <p className="font-semibold text-ink">{t("Жаңа қолданушылар динамикасы|Динамика новых пользователей|New user trend")} · {range} {t("күн|дней|days")}</p>
         <div className="mt-4 flex h-32 items-end gap-1">
