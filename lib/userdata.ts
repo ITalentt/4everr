@@ -40,9 +40,36 @@ export type PublicVacancy = {
   reqs: string[];
   status: string;
   created_at: string;
+  salary_from: number | null;
+  salary_to: number | null;
+  salary_tax: string;
+  experience: string;
+  employment: string;
+  address: string;
+  direction: string | null;
+  questions: string[];
+  expires_at: string | null;
 };
 
-const VACANCY_FIELDS = "id, title, company, city, format, salary, level, tags, description, reqs, status, moderation, created_at, expires_at";
+const VACANCY_FIELDS = "id, employer_id, title, company, city, format, salary, salary_from, salary_to, salary_tax, level, direction, tags, description, reqs, experience, employment, address, questions, status, moderation, created_at, expires_at";
+const LEGACY_VACANCY_FIELDS = "id, employer_id, title, company, city, format, salary, level, tags, description, reqs, status, created_at";
+
+function toPublicVacancy(row: Record<string, unknown>): PublicVacancy {
+  return {
+    id: String(row.id), title: String(row.title ?? ""), company: String(row.company ?? ""),
+    city: String(row.city ?? ""), format: (row.format as PublicVacancy["format"]) || "office",
+    salary: String(row.salary ?? ""), level: String(row.level ?? ""),
+    tags: Array.isArray(row.tags) ? row.tags.map(String) : [],
+    description: String(row.description ?? ""), reqs: Array.isArray(row.reqs) ? row.reqs.map(String) : [],
+    status: String(row.status ?? "ACTIVE"), created_at: String(row.created_at ?? ""),
+    salary_from: row.salary_from == null ? null : Number(row.salary_from),
+    salary_to: row.salary_to == null ? null : Number(row.salary_to), salary_tax: String(row.salary_tax ?? "GROSS"),
+    experience: String(row.experience ?? "NONE"), employment: String(row.employment ?? "FULL"),
+    address: String(row.address ?? ""), direction: row.direction == null ? null : String(row.direction),
+    questions: Array.isArray(row.questions) ? row.questions.map(String) : [],
+    expires_at: row.expires_at == null ? null : String(row.expires_at),
+  };
+}
 
 async function currentUserId(): Promise<string> {
   const { data, error } = await supabase().auth.getUser();
@@ -51,11 +78,17 @@ async function currentUserId(): Promise<string> {
 }
 
 export async function fetchApplications(): Promise<AppRow[]> {
-  const { data, error } = await supabase().from("applications")
+  const client = supabase();
+  const full = await client.from("applications")
     .select("id, job_id, resume_id, job_title, company, status, letter, created_at")
     .order("created_at", { ascending: false });
-  if (error) throw error;
-  return (data ?? []) as AppRow[];
+  if (!full.error) return (full.data ?? []) as AppRow[];
+  if (full.error.code !== "42703" && full.error.code !== "PGRST204") throw full.error;
+  const fallback = await client.from("applications")
+    .select("id, job_id, job_title, company, status, cover, created_at")
+    .order("created_at", { ascending: false });
+  if (fallback.error) throw fallback.error;
+  return (fallback.data ?? []).map((row) => ({ ...row, resume_id: null, letter: row.cover ?? "" })) as AppRow[];
 }
 
 export async function fetchFavorites(): Promise<FavRow[]> {
@@ -108,20 +141,48 @@ export async function setPrimaryResume(id: string): Promise<void> {
 }
 
 export async function fetchActiveVacancies(): Promise<PublicVacancy[]> {
-  const { data, error } = await supabase().from("vacancies").select(VACANCY_FIELDS)
+  const client = supabase();
+  const full = await client.from("vacancies").select(VACANCY_FIELDS)
     .eq("status", "ACTIVE").eq("moderation", "APPROVED")
     .order("created_at", { ascending: false });
-  if (error) throw error;
+  let data: Record<string, unknown>[] = (full.data ?? []) as Record<string, unknown>[];
+  if (full.error) {
+    if (full.error.code !== "42703" && full.error.code !== "PGRST204") throw full.error;
+    const fallback = await client.from("vacancies").select(LEGACY_VACANCY_FIELDS)
+      .eq("status", "ACTIVE").order("created_at", { ascending: false });
+    if (fallback.error) throw fallback.error;
+    const employerIds = [...new Set((fallback.data ?? []).map((row) => row.employer_id).filter(Boolean))] as string[];
+    if (!employerIds.length) return [];
+    const employers = await client.from("profiles").select("id, role, verified, banned").in("id", employerIds);
+    if (employers.error) throw new Error("Жұмыс беруші растауын тексеру мүмкін болмады. Дерекқор жаңартуын қолданыңыз.");
+    const approved = new Set((employers.data ?? []).filter((row) => row.role === "EMPLOYER" && row.verified && !row.banned).map((row) => row.id));
+    data = (fallback.data ?? []).filter((row) => approved.has(row.employer_id)) as Record<string, unknown>[];
+  }
   const today = Date.now();
-  return (data ?? []).filter((row) => !row.expires_at || new Date(row.expires_at).getTime() >= today) as PublicVacancy[];
+  return (data ?? []).map((row) => toPublicVacancy(row as Record<string, unknown>))
+    .filter((row) => !row.expires_at || new Date(row.expires_at).getTime() >= today);
 }
 
 export async function fetchVacancy(id: string): Promise<PublicVacancy | null> {
-  const { data, error } = await supabase().from("vacancies").select(VACANCY_FIELDS)
+  const client = supabase();
+  const full = await client.from("vacancies").select(VACANCY_FIELDS)
     .eq("id", id).eq("status", "ACTIVE").eq("moderation", "APPROVED").maybeSingle();
-  if (error) throw error;
-  if (!data || (data.expires_at && new Date(data.expires_at).getTime() < Date.now())) return null;
-  return data as PublicVacancy;
+  let row: Record<string, unknown> | null = full.data as Record<string, unknown> | null;
+  if (full.error) {
+    if (full.error.code !== "42703" && full.error.code !== "PGRST204") throw full.error;
+    const fallback = await client.from("vacancies").select(LEGACY_VACANCY_FIELDS)
+      .eq("id", id).eq("status", "ACTIVE").maybeSingle();
+    if (fallback.error) throw fallback.error;
+    if (!fallback.data?.employer_id) return null;
+    const employer = await client.from("profiles").select("role, verified, banned").eq("id", fallback.data.employer_id).maybeSingle();
+    if (employer.error) throw new Error("Жұмыс беруші растауын тексеру мүмкін болмады. Дерекқор жаңартуын қолданыңыз.");
+    if (!employer.data || employer.data.role !== "EMPLOYER" || !employer.data.verified || employer.data.banned) return null;
+    row = fallback.data as Record<string, unknown> | null;
+  }
+  if (!row) return null;
+  const vacancy = toPublicVacancy(row);
+  if (vacancy.expires_at && new Date(vacancy.expires_at).getTime() < Date.now()) return null;
+  return vacancy;
 }
 
 export async function applyToJob(job: { id: string }, resumeId: string, letter: string): Promise<void> {

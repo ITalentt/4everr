@@ -20,6 +20,7 @@ const menus: Record<Role, MenuItem[]> = {
   CANDIDATE: [
     { href: "/profile", label: "Кабинет|Кабинет|Dashboard" },
     { href: "/jobs", label: "Вакансиялар|Вакансии|Jobs" },
+    { href: "/profile/saved", label: "Таңдаулылар|Избранное|Saved jobs" },
     { href: "/resume", label: "Резюме|Резюме|Resume" },
     { href: "/me/offers", label: "Ұсыныстар|Предложения|Offers" },
     ...common,
