@@ -76,12 +76,19 @@ function toCompany(row: CompanyRow): CompanyInfo {
 }
 
 export async function fetchCompany(userId: string): Promise<CompanyInfo> {
-  const { data, error } = await supabase().from("profiles")
+  const client = supabase();
+  const full = await client.from("profiles")
     .select("id, company_name, company_industry, city, company_size, company_website, company_about, contact_phone, bin, verified, verification_requested_at, verification_reference, verification_notes")
     .eq("id", userId)
     .single();
-  if (error) throw error;
-  return toCompany(data as CompanyRow);
+  if (!full.error) return toCompany(full.data as CompanyRow);
+  if (full.error.code !== "42703" && full.error.code !== "PGRST204") throw full.error;
+  const fallback = await client.from("profiles")
+    .select("id, company_name, city, company_about, contact_phone, bin, verified")
+    .eq("id", userId).single();
+  if (fallback.error) throw fallback.error;
+  return toCompany({ ...fallback.data, company_industry: null, company_size: null, company_website: null,
+    verification_requested_at: null, verification_reference: null, verification_notes: null } as CompanyRow);
 }
 
 export async function updateCompany(userId: string, company: CompanyDraft) {
@@ -182,10 +189,16 @@ export async function createJob(userId: string, job: NewJob) {
 export async function fetchMyJobs(userId: string): Promise<DbJob[]> {
   const { data: auth, error: authError } = await supabase().auth.getUser();
   if (authError || auth.user?.id !== userId) throw new Error("Өз вакансияларыңызды ғана қарай аласыз");
-  const { data, error } = await supabase().from("vacancies").select(JOB_FIELDS)
+  const client = supabase();
+  const full = await client.from("vacancies").select(JOB_FIELDS)
     .eq("employer_id", userId).order("created_at", { ascending: false });
-  if (error) throw error;
-  return (data ?? []).map((row) => toJob(row as Record<string, unknown>));
+  if (!full.error) return (full.data ?? []).map((row) => toJob(row as Record<string, unknown>));
+  if (full.error.code !== "42703" && full.error.code !== "PGRST204") throw full.error;
+  const fallback = await client.from("vacancies")
+    .select("id, employer_id, title, company, city, format, salary, level, tags, description, reqs, status, created_at")
+    .eq("employer_id", userId).order("created_at", { ascending: false });
+  if (fallback.error) throw fallback.error;
+  return (fallback.data ?? []).map((row) => toJob(row as Record<string, unknown>));
 }
 
 export async function fetchReceivedApplications(userId: string): Promise<{ vacancyId: string; status: string }[]> {
