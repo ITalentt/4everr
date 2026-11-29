@@ -76,19 +76,26 @@ function toCompany(row: CompanyRow): CompanyInfo {
 }
 
 export async function fetchCompany(userId: string): Promise<CompanyInfo> {
-  const client = supabase();
-  const full = await client.from("profiles")
-    .select("id, company_name, company_industry, city, company_size, company_website, company_about, contact_phone, bin, verified, verification_requested_at, verification_reference, verification_notes")
-    .eq("id", userId)
-    .single();
-  if (!full.error) return toCompany(full.data as CompanyRow);
-  if (full.error.code !== "42703" && full.error.code !== "PGRST204") throw full.error;
-  const fallback = await client.from("profiles")
-    .select("id, company_name, city, company_about, contact_phone, bin, verified")
-    .eq("id", userId).single();
-  if (fallback.error) throw fallback.error;
-  return toCompany({ ...fallback.data, company_industry: null, company_size: null, company_website: null,
-    verification_requested_at: null, verification_reference: null, verification_notes: null } as CompanyRow);
+  // Selecting `*` lets the editor open against an older Supabase schema without
+  // referencing columns that have not been migrated yet (for example profiles.city).
+  const { data, error } = await supabase().from("profiles").select("*").eq("id", userId).single();
+  if (error) throw error;
+  const row = data as Record<string, unknown>;
+  return {
+    id: String(row.id),
+    name: String(row.company_name ?? row.name ?? ""),
+    industry: String(row.company_industry ?? ""),
+    city: String(row.city ?? ""),
+    size: String(row.company_size ?? ""),
+    website: String(row.company_website ?? ""),
+    about: String(row.company_about ?? ""),
+    phone: String(row.contact_phone ?? row.phone ?? ""),
+    bin: String(row.bin ?? ""),
+    verified: Boolean(row.verified),
+    verificationRequestedAt: row.verification_requested_at == null ? null : String(row.verification_requested_at),
+    verificationReference: String(row.verification_reference ?? ""),
+    verificationNotes: String(row.verification_notes ?? ""),
+  };
 }
 
 export async function updateCompany(userId: string, company: CompanyDraft) {
