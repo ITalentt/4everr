@@ -56,6 +56,7 @@ export default function JobsPage() {
   const [favIds, setFavIds] = useState<string[]>([]);
   const [apps, setApps] = useState<AppRow[]>([]);
   const [resumes, setResumes] = useState<ResumeRow[]>([]);
+  const [resumeLoadFailed, setResumeLoadFailed] = useState(false);
   const [resumeId, setResumeId] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [q, setQ] = useState("");
@@ -70,11 +71,17 @@ export default function JobsPage() {
     try {
       setVacancies(await fetchActiveVacancies());
       if (user) {
-        const [f, a, r] = await Promise.all([fetchFavorites(), fetchApplications(), fetchResumes()]);
-        setFavIds(f.map((x) => x.job_id));
-        setApps(a);
-        setResumes(r);
-        setResumeId((current) => current && r.some((x) => x.id === current) ? current : (r.find((x) => x.is_primary) ?? r[0])?.id ?? "");
+        const [favoritesResult, applicationsResult, resumesResult] = await Promise.allSettled([
+          fetchFavorites(), fetchApplications(), fetchResumes(),
+        ]);
+        if (favoritesResult.status === "fulfilled") setFavIds(favoritesResult.value.map((x) => x.job_id));
+        if (applicationsResult.status === "fulfilled") setApps(applicationsResult.value);
+        if (resumesResult.status === "fulfilled") {
+          setResumeLoadFailed(false);
+          const available = resumesResult.value;
+          setResumes(available);
+          setResumeId((current) => current && available.some((x) => x.id === current) ? current : (available.find((x) => x.is_primary) ?? available[0])?.id ?? "");
+        } else setResumeLoadFailed(true);
       }
     } catch (e) {
       setErr((e as Error).message);
@@ -228,6 +235,13 @@ export default function JobsPage() {
               {L(job.company)} · {L(job.city)} · {t(FORMAT[job.format] ?? "")} · {job.level}
             </p>
             <p className="font-bold text-brand">{job.salary}</p>
+            <dl className="grid gap-2 rounded-xl bg-soft/60 p-4 text-sm sm:grid-cols-2">
+              <div><dt className="text-mute">{t("Жұмыс тәжірибесі|Опыт работы|Experience")}</dt><dd>{t(job.experience || "NONE")}</dd></div>
+              <div><dt className="text-mute">{t("Жұмыспен қамту түрі|Тип занятости|Employment")}</dt><dd>{t(job.employment || "FULL")}</dd></div>
+              <div><dt className="text-mute">{t("Жалақы салығы|Указание зарплаты|Salary display")}</dt><dd>{t(job.salary_tax === "NET" ? "Қолға|На руки|After tax" : "Салыққа дейін|До вычета налогов|Before tax")}</dd></div>
+              {job.direction && <div><dt className="text-mute">{t("Бағыт|Направление|Direction")}</dt><dd>{L(job.direction)}</dd></div>}
+              {job.address && <div className="sm:col-span-2"><dt className="text-mute">{t("Мекенжай|Адрес|Address")}</dt><dd>{L(job.address)}</dd></div>}
+            </dl>
 
             <div>
               <h3 className="mb-1 font-semibold">{t("Сипаттама|Описание|Description")}</h3>
@@ -244,6 +258,11 @@ export default function JobsPage() {
                 </ul>
               </div>
             )}
+
+            {job.questions.length > 0 && <div>
+              <h3 className="mb-1 font-semibold">{t("Жұмыс берушінің сұрақтары|Вопросы работодателя|Employer questions")}</h3>
+              <ul className="grid list-disc gap-1 pl-5 text-mute">{job.questions.map((question, index) => <li key={index}>{L(question)}</li>)}</ul>
+            </div>}
 
             {job.tags.length > 0 && (
               <div className="flex flex-wrap gap-2">
@@ -267,7 +286,9 @@ export default function JobsPage() {
               </p>
             ) : !complete ? (
               <div className="rounded-xl p-3 text-sm" style={{ border: "1px solid var(--bt)", color: "var(--bt)" }}>
-                {t("Өтініш қалдыру үшін резюмені толық толтырыңыз.|Для отклика полностью заполните резюме.|Complete your resume to apply.")}{" "}
+                {resumeLoadFailed
+                  ? t("Резюме серверден жүктелмеді. Дерекқор жаңартуларын қолданып, резюмені серверге сақтаңыз.|Не удалось загрузить резюме с сервера. Примените обновления базы данных и сохраните резюме на сервере.|The resume could not be loaded from the server. Apply the database migrations and save the resume to the server.")
+                  : t("Өтініш қалдыру үшін резюмені толық толтырыңыз.|Для отклика полностью заполните резюме.|Complete your resume to apply.")} {" "}
                 <Link href="/resume" className="font-semibold underline">
                   {t("Резюмеге өту|Перейти к резюме|Go to resume")}
                 </Link>

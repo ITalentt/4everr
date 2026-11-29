@@ -31,6 +31,12 @@ type View = {
   tags: string[];
   description: string;
   reqs: string[];
+  experience: string;
+  employment: string;
+  address: string;
+  direction: string | null;
+  questions: string[];
+  salaryTax: string;
 };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -68,7 +74,13 @@ function fromDb(v: PublicVacancy): View {
     level: v.level,
     tags: v.tags ?? [],
     description: v.description,
-    reqs: [],
+    reqs: v.reqs ?? [],
+    experience: v.experience,
+    employment: v.employment,
+    address: v.address,
+    direction: v.direction,
+    questions: v.questions ?? [],
+    salaryTax: v.salary_tax,
   };
 }
 
@@ -104,11 +116,12 @@ export default function JobDetailPage() {
         if (!found) setNotFound(true);
         setJob(found);
         if (user) {
-          const [a, r] = await Promise.all([fetchApplications(), fetchResumes()]);
-          if (alive) {
-            setApps(a);
-            setResumes(r);
-            setResumeId((current) => current && r.some((x) => x.id === current) ? current : (r.find((x) => x.is_primary) ?? r[0])?.id ?? "");
+          const [applications, resumesResult] = await Promise.allSettled([fetchApplications(), fetchResumes()]);
+          if (alive && applications.status === "fulfilled") setApps(applications.value);
+          if (alive && resumesResult.status === "fulfilled") {
+            const available = resumesResult.value;
+            setResumes(available);
+            setResumeId((current) => current && available.some((x) => x.id === current) ? current : (available.find((x) => x.is_primary) ?? available[0])?.id ?? "");
           }
         }
       } catch (e) {
@@ -176,6 +189,13 @@ export default function JobDetailPage() {
           <h1 className="text-3xl font-bold leading-tight">{L(job.title)}</h1>
           <p className="text-mute">{L(job.company)} · {L(job.city)}</p>
           <p className="text-xl font-bold text-brand">{job.salary}</p>
+          <dl className="grid gap-2 rounded-xl bg-soft/60 p-4 text-sm sm:grid-cols-2">
+            <div><dt className="text-mute">{t("Тәжірибе|Опыт|Experience")}</dt><dd>{job.experience || "—"}</dd></div>
+            <div><dt className="text-mute">{t("Жұмыспен қамту|Занятость|Employment")}</dt><dd>{job.employment || "—"}</dd></div>
+            {job.direction && <div><dt className="text-mute">{t("Бағыт|Направление|Direction")}</dt><dd>{L(job.direction)}</dd></div>}
+            <div><dt className="text-mute">{t("Жалақы|Зарплата|Salary")}</dt><dd>{t(job.salaryTax === "NET" ? "Қолға|На руки|After tax" : "Салыққа дейін|До вычета налогов|Before tax")}</dd></div>
+            {job.address && <div className="sm:col-span-2"><dt className="text-mute">{t("Мекенжай|Адрес|Address")}</dt><dd>{L(job.address)}</dd></div>}
+          </dl>
           {user && (
             <div className="mt-2">
               <SaveJobButton jobId={job.id} />
@@ -199,6 +219,11 @@ export default function JobDetailPage() {
               </ul>
             </div>
           )}
+
+          {job.questions.length > 0 && <div>
+            <h2 className="mb-2 text-lg font-bold">{t("Жұмыс берушінің сұрақтары|Вопросы работодателя|Employer questions")}</h2>
+            <ul className="grid list-disc gap-1 pl-5 text-mute">{job.questions.map((question, index) => <li key={index}>{L(question)}</li>)}</ul>
+          </div>}
 
           {job.tags.length > 0 && (
             <div>
