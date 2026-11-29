@@ -2,6 +2,7 @@ export type Skill = { name: string; level: number };
 export type Resume = { photo: string; position: string; city: string; phone: string; about: string; education: string; skills: Skill[] };
 export const emptyResume: Resume = { photo: "", position: "", city: "", phone: "", about: "", education: "", skills: [] };
 export const resumeKey = (email: string) => "4everr:resume:" + email;
+export const resumeTitleKey = (email: string) => "4everr:resume-title:" + email;
 export type RErr = Partial<Record<keyof Resume, string>>;
 
 export function validateResume(r: Resume): RErr {

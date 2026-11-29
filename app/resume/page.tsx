@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useLocal } from "@/lib/store";
-import { emptyResume, resumeKey, validateResume, type Resume } from "@/lib/resume";
+import { emptyResume, resumeKey, resumeTitleKey, validateResume, type Resume } from "@/lib/resume";
 import { bad, FieldErr, initials } from "@/lib/ui";
 import { toast } from "@/lib/fx";
 import { archiveResume, createResume, fetchResumes, setPrimaryResume, updateResume, type ResumeRow } from "@/lib/userdata";
@@ -12,10 +12,12 @@ export default function ResumePage() {
   const { user } = useAuth();
   const { t } = useI18n();
   const [saved, save] = useLocal<Resume>(resumeKey(user?.email ?? ""), emptyResume);
+  const [savedTitle, saveTitle] = useLocal<string>(resumeTitleKey(user?.email ?? ""), "");
   const [rows, setRows] = useState<ResumeRow[]>([]);
   const [selectedId, setSelectedId] = useState("");
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
+  const [serverReady, setServerReady] = useState(true);
   const [draft, setDraft] = useState<Resume | null>(null);
   const [sn, setSn] = useState("");
   const [tried, setTried] = useState(false);
@@ -29,8 +31,13 @@ export default function ResumePage() {
       setRows(items);
       const first = items.find((x) => x.is_primary) ?? items[0];
       if (first) { setSelectedId(first.id); setTitle(first.title); }
-    }).catch((error) => toast("Резюмелер жүктелмеді", (error as Error).message));
-  }, [user]);
+      else setTitle(savedTitle);
+      setServerReady(true);
+    }).catch(() => {
+      setServerReady(false);
+      setTitle(savedTitle);
+    });
+  }, [user, savedTitle]);
 
   const set = (k: keyof Resume) => (ev: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setDraft({ ...r, [k]: ev.target.value });
   const setLevel = (i: number, v: number) => setDraft({ ...r, skills: r.skills.map((s, j) => (j === i ? { ...s, level: v } : s)) });
@@ -63,12 +70,20 @@ export default function ResumePage() {
     if (title.trim().length < 2) { toast(t("Резюме атауын кемінде 2 таңбамен жазыңыз|Укажите название резюме длиной от 2 символов|Enter a resume title with at least 2 characters"), ""); return; }
     setBusy(true);
     try {
+      if (!serverReady) {
+        save(r);
+        saveTitle(title.trim());
+        setDraft(null);
+        setTried(false);
+        toast(t("Резюме осы құрылғыда сақталды|Резюме сохранено на этом устройстве|Resume saved on this device"), t("Дерекқор қосылғанда резюмені қайта сақтап, өтінім жіберуге болады.|После подключения базы данных сохраните резюме ещё раз, чтобы откликаться.|Save again after the database is connected to use this resume for applications."));
+        return;
+      }
       if (selectedId) await updateResume(selectedId, title, r);
       else {
         const created = await createResume(title, r);
         setSelectedId(created.id);
       }
-      const items = await fetchResumes(); setRows(items); save(r); setDraft(null); setTried(false);
+      const items = await fetchResumes(); setRows(items); save(r); saveTitle(title.trim()); setDraft(null); setTried(false);
       toast(t("Резюме сақталды|Резюме сохранено|Resume saved"), t("Жұмыс берушілер жаңа нұсқаны көреді|Работодатели увидят новую версию|Employers will see the new version"));
     } catch (error) { toast(t("Сақтау қатесі|Ошибка сохранения|Save failed"), (error as Error).message); }
     finally { setBusy(false); }
@@ -99,9 +114,10 @@ export default function ResumePage() {
             <option value="">{t("Жаңа резюме|Новое резюме|New resume")}</option>
             {rows.map((item) => <option key={item.id} value={item.id}>{item.title}{item.is_primary ? " · негізгі" : ""}</option>)}
           </select>
-          <button type="button" className="btn btn-s" disabled={!selectedId} onClick={choosePrimary}>{t("Негізгі ету|Сделать основным|Set as primary")}</button>
-          <button type="button" className="btn btn-s" disabled={!selectedId} onClick={archiveSelected}>{t("Мұрағаттау|Архивировать|Archive")}</button>
+          <button type="button" className="btn btn-s" disabled={!serverReady || !selectedId} onClick={choosePrimary}>{t("Негізгі ету|Сделать основным|Set as primary")}</button>
+          <button type="button" className="btn btn-s" disabled={!serverReady || !selectedId} onClick={archiveSelected}>{t("Мұрағаттау|Архивировать|Archive")}</button>
         </div>
+        {!serverReady && <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-mute">{t("Резюме жоғалмауы үшін осы құрылғыда сақталады. Серверге қосылғаннан кейін оны қайта сақтаңыз.|Чтобы резюме не потерялось, оно сохранится на этом устройстве. После подключения сервера сохраните его ещё раз.|The resume is saved on this device so it is not lost. Save it again after the server is connected.")}</p>}
         <label className="grid gap-1 text-sm font-semibold">{t("Резюме атауы|Название резюме|Resume title")}<input className="inp" value={title} onChange={(event) => setTitle(event.target.value)} placeholder={t("Мысалы: Frontend әзірлеуші|Например: Frontend разработчик|For example: Frontend developer")} /></label>
         <p className="text-sm text-mute">{t("Барлық өріс міндетті (). Толық резюмесіз өтініш қалдыра алмайсыз.|Все поля обязательны (). Без полного резюме откликнуться нельзя.|All fields are required (*). You cannot apply without a complete resume.")}</p>
 
@@ -151,7 +167,7 @@ export default function ResumePage() {
         <div className="w-16 h-16 rounded-full bg-soft overflow-hidden grid place-items-center text-brand font-bold">{r.photo ? <img src={r.photo} alt="" className="w-full h-full object-cover" /> : initials(user?.name ?? "?")}</div>
         <h2 className="font-bold text-xl">{user?.name}</h2>
         <p className="text-mute text-sm">{r.position} {r.city && "· " + r.city}</p>
-        {r.about && <p className="text-sm">{r.about}</p>}
+        {r.about && <p className="min-w-0 whitespace-pre-wrap break-words text-sm">{r.about}</p>}
         <div className="flex flex-wrap gap-2">{r.skills.map((s, i) => (<span key={i} className="chip c-ok">{s.name} · {s.level}%</span>))}</div>
         {r.education && <p className="text-xs text-mute">{r.education}</p>}
       </aside>
