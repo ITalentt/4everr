@@ -43,7 +43,7 @@ export default function EmployerOffersPage() {
           <div><label htmlFor="fm" className="font-semibold text-sm">{t("Формат|Формат|Format")}</label>
             <select id="fm" className="inp mt-1" value={f.format} onChange={set("format")}>{FORMATS.map((x) => <option key={x} value={x}>{t(x)}</option>)}</select></div>
         </div>
-        <div><label htmlFor="dl" className="font-semibold text-sm">{t("Жауап беру мерзімі|Срок ответа|Reply deadline")}</label><input id="dl" className="inp mt-1" value={f.deadline} onChange={set("deadline")} placeholder="20.11.2026" /></div>
+       
         <div><label htmlFor="m" className="font-semibold text-sm">{t("Хабарлама кандидатқа|Сообщение кандидату|Message to the candidate")}</label><textarea id="m" rows={4} className="inp mt-1" style={bad(me)} value={f.message} onChange={set("message")} /><FieldErr e={me} /></div>
         <button className="btn btn-p w-fit" onClick={send}>{t("Ұсыныс жіберу|Отправить предложение|Send offer")}</button>
       </div>
