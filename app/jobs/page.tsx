@@ -2,6 +2,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth";
+import { cityDisplay, cityKeyOf, cityOptions } from "@/lib/cities";
+import { CATEGORIES, categoryLabel, categoryOfFilterKey, directionDisplay, directionFilterKey, directionLabel, specsOfCategory } from "@/lib/catalog";
+import { fetchDirections } from "@/lib/db";
 import { useI18n } from "@/lib/i18n";
 import Modal from "@/components/Modal";
 import { validateResume } from "@/lib/resume";
@@ -48,7 +51,7 @@ const STATUS_CLS: Record<AppStatus, string> = {
 
 export default function JobsPage() {
   const { user } = useAuth();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
 
   const L = (s: string) => (s.includes("|") ? t(s) : s);
 
@@ -61,6 +64,11 @@ export default function JobsPage() {
   const [err, setErr] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [fmt, setFmt] = useState("all");
+  const [cityKey, setCityKey] = useState("");
+  const [catKey, setCatKey] = useState("");
+  const [specKey, setSpecKey] = useState("");
+  const [sort, setSort] = useState<"new" | "salary_desc" | "salary_asc">("new");
+  const [dbDirections, setDbDirections] = useState<string[]>([]);
   const [job, setJob] = useState<JobView | null>(null);
   const [cover, setCover] = useState("");
   const [ce, setCe] = useState("");
@@ -92,6 +100,10 @@ export default function JobsPage() {
     load();
   }, [load]);
 
+  useEffect(() => {
+    fetchDirections().then(setDbDirections).catch(() => {});
+  }, []);
+
   const all: JobView[] = vacancies;
 
   useEffect(() => {
@@ -102,13 +114,37 @@ export default function JobsPage() {
     if (found) setJob(found);
   }, [vacancies]);
 
-  const list = all.filter(
-    (v) =>
-      (fmt === "all" || v.format === fmt) &&
-      `${L(v.title)} ${v.company} ${L(v.city)} ${v.tags.join(" ")}`
+  const specOptions = (() => {
+    if (!catKey) return [] as { value: string; label: string }[];
+    const catalog = specsOfCategory(catKey).map((s) => ({ value: s.key, label: directionLabel(s.key, lang) }));
+    if (catKey !== "it") return catalog;
+    const known = new Set(catalog.map((x) => x.value));
+    const extra = dbDirections
+      .map((name) => directionFilterKey(name))
+      .filter((key): key is string => !!key && key.startsWith("raw:") && !known.has(key))
+      .map((key) => ({ value: key, label: directionLabel(key, lang) }));
+    return [...catalog, ...extra.filter((x, i, arr) => arr.findIndex((y) => y.value === x.value) === i)];
+  })();
+
+  const salaryOf = (v: JobView) => v.salary_from ?? v.salary_to ?? 0;
+
+  const list = all
+    .filter((v) => {
+      if (fmt !== "all" && v.format !== fmt) return false;
+      if (cityKey && cityKeyOf(v.city) !== cityKey) return false;
+      const dk = directionFilterKey(v.direction);
+      if (catKey && categoryOfFilterKey(dk) !== catKey) return false;
+      if (specKey && dk !== specKey) return false;
+      return `${L(v.title)} ${v.company} ${cityDisplay(v.city, lang)} ${v.tags.join(" ")}`
         .toLowerCase()
-        .includes(q.trim().toLowerCase()),
-  );
+        .includes(q.trim().toLowerCase());
+    })
+    .slice()
+    .sort((a, b) => {
+      if (sort === "salary_desc") return salaryOf(b) - salaryOf(a);
+      if (sort === "salary_asc") return salaryOf(a) - salaryOf(b);
+      return 0; // "new": the server already returns newest first
+    });
 
   const selectedResume = resumes.find((x) => x.id === resumeId);
   const complete = Boolean(selectedResume && Object.keys(validateResume(selectedResume.content)).length === 0);
@@ -159,27 +195,56 @@ export default function JobsPage() {
     <>
       <h1 className="text-2xl font-bold">{t("Вакансиялар|Вакансии|Jobs")}</h1>
 
-      <div className="mb-5 mt-4 flex flex-wrap gap-3">
+      <div className="mb-5 mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
         <input
-          className="inp grow"
-          style={{ maxWidth: 420 }}
+          className="inp lg:col-span-2"
           aria-label={t("Іздеу|Поиск|Search")}
           placeholder={t("Атауы, компания, технология...|Название, компания, технология...|Title, company, technology...")}
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
-        <select
-          className="inp"
-          style={{ width: "auto" }}
-          aria-label="Format"
-          value={fmt}
-          onChange={(e) => setFmt(e.target.value)}
-        >
-          <option value="all">{t("Барлық формат|Любой формат|Any format")}</option>
-          {Object.keys(FORMAT).map((k) => (
-            <option key={k} value={k}>{t(FORMAT[k])}</option>
+        <select className="inp" aria-label={t("Қала|Город|City")} value={cityKey} onChange={(e) => setCityKey(e.target.value)}>
+          <option value="">{t("Барлық қалалар|Все города|All cities")}</option>
+          {cityOptions(lang).map((c) => (
+            <option key={c.value} value={c.value}>{c.label}</option>
           ))}
         </select>
+        <select
+          className="inp"
+          aria-label={t("Сала|Сфера|Field")}
+          value={catKey}
+          onChange={(e) => { setCatKey(e.target.value); setSpecKey(""); }}
+        >
+          <option value="">{t("Барлық салалар|Все сферы|All fields")}</option>
+          {CATEGORIES.map((c) => (
+            <option key={c.key} value={c.key}>{categoryLabel(c.key, lang)}</option>
+          ))}
+        </select>
+        <select
+          className="inp"
+          aria-label={t("Мамандық|Специальность|Specialty")}
+          value={specKey}
+          disabled={!catKey}
+          onChange={(e) => setSpecKey(e.target.value)}
+        >
+          <option value="">{t("Барлық мамандықтар|Все специальности|All specialties")}</option>
+          {specOptions.map((o) => (
+            <option key={o.value} value={o.value}>{o.label}</option>
+          ))}
+        </select>
+        <div className="grid grid-cols-2 gap-3">
+          <select className="inp" aria-label="Format" value={fmt} onChange={(e) => setFmt(e.target.value)}>
+            <option value="all">{t("Барлық формат|Любой формат|Any format")}</option>
+            {Object.keys(FORMAT).map((k) => (
+              <option key={k} value={k}>{t(FORMAT[k])}</option>
+            ))}
+          </select>
+          <select className="inp" aria-label={t("Сұрыптау|Сортировка|Sort")} value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
+            <option value="new">{t("Жаңалары|Новые|Newest")}</option>
+            <option value="salary_desc">{t("Жалақы: жоғарыдан|Зарплата: по убыванию|Salary: high to low")}</option>
+            <option value="salary_asc">{t("Жалақы: төменнен|Зарплата: по возрастанию|Salary: low to high")}</option>
+          </select>
+        </div>
       </div>
 
       {err && <p className="mb-4 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-500">{err}</p>}
@@ -200,8 +265,9 @@ export default function JobsPage() {
                   {a && <span className={"chip " + STATUS_CLS[a.status]}>{t(STATUS[a.status])}</span>}
                 </div>
                 <p className="text-sm text-mute">
-                  {L(v.company)} · {L(v.city)} · {t(FORMAT[v.format] ?? "")}
+                  {L(v.company)} · {cityDisplay(v.city, lang)} · {t(FORMAT[v.format] ?? "")}
                 </p>
+                {v.direction && <p className="text-sm text-mute">{directionDisplay(v.direction, lang)}</p>}
                 <p className="text-sm font-semibold text-brand">{v.salary}</p>
                 <div className="flex flex-wrap gap-2">
                   {v.tags.map((g) => (
@@ -232,14 +298,14 @@ export default function JobsPage() {
         {job && (
           <>
             <p className="text-mute">
-              {L(job.company)} · {L(job.city)} · {t(FORMAT[job.format] ?? "")} · {job.level}
+              {L(job.company)} · {cityDisplay(job.city, lang)} · {t(FORMAT[job.format] ?? "")} · {job.level}
             </p>
             <p className="font-bold text-brand">{job.salary}</p>
             <dl className="grid gap-2 rounded-xl bg-soft/60 p-4 text-sm sm:grid-cols-2">
               <div><dt className="text-mute">{t("Жұмыс тәжірибесі|Опыт работы|Experience")}</dt><dd>{t(job.experience || "NONE")}</dd></div>
               <div><dt className="text-mute">{t("Жұмыспен қамту түрі|Тип занятости|Employment")}</dt><dd>{t(job.employment || "FULL")}</dd></div>
               <div><dt className="text-mute">{t("Жалақы салығы|Указание зарплаты|Salary display")}</dt><dd>{t(job.salary_tax === "NET" ? "Қолға|На руки|After tax" : "Салыққа дейін|До вычета налогов|Before tax")}</dd></div>
-              {job.direction && <div><dt className="text-mute">{t("Бағыт|Направление|Direction")}</dt><dd>{L(job.direction)}</dd></div>}
+              {job.direction && <div><dt className="text-mute">{t("Бағыт|Направление|Direction")}</dt><dd>{directionDisplay(job.direction, lang)}</dd></div>}
               {job.address && <div className="sm:col-span-2"><dt className="text-mute">{t("Мекенжай|Адрес|Address")}</dt><dd>{L(job.address)}</dd></div>}
             </dl>
 
