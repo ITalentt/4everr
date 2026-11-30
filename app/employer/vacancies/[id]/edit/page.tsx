@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
+import { cityStored } from "@/lib/cities";
 import { useI18n } from "@/lib/i18n";
 import { fetchMyJob, updateMyJob, type DbJob, type NewJob } from "@/lib/db";
 
@@ -52,7 +53,7 @@ export default function EditVacancyPage() {
     }
     setBusy(true); setError("");
     const update: NewJob = {
-      title: draft.title.trim(), city: draft.city.trim(), address: draft.address.trim(), format: draft.format,
+      title: draft.title.trim(), city: cityStored(draft.city), address: draft.address.trim(), format: draft.format,
       salary: draft.salary.trim(), salaryFrom: job.salaryFrom, salaryTo: job.salaryTo, salaryTax: job.salaryTax,
       level: draft.level.trim(), direction: draft.direction.trim() || null, tags: lines(draft.tags.replaceAll(",", "\n")),
       description: draft.description.trim(), requirements: lines(draft.requirements), experience: draft.experience,
