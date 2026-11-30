@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth, checkPassword, pwOk, type Role } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -27,7 +28,7 @@ export default function StartPage() {
   useEffect(() => {
     if (!ready || !user) return;
     if (user.role === "ADMIN") router.replace("/admin/users");
-    else if (user.role === "EMPLOYER") router.replace("/employer/applications");
+    else if (user.role === "EMPLOYER") router.replace("/employer");
     else router.replace("/profile");
   }, [ready, user, router]);
 
@@ -144,6 +145,12 @@ export default function StartPage() {
               {showPw ? t("Жасыру|Скрыть|Hide") : t("Көрсету|Показать|Show")}
             </button>
           </div>
+
+          {mode === "signin" && (
+            <Link href="/forgot-password" className="mt-2 inline-block text-sm font-medium text-brand hover:underline">
+              {t("Құпиясөзді ұмыттыңыз ба?|Забыли пароль?|Forgot password?")}
+            </Link>
+          )}
 
           {mode === "register" && (
             <ul className="mt-3 space-y-1 text-sm">
