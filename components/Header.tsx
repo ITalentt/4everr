@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import ThemeToggle from "./ThemeToggle";
 import UserMenu from "./UserMenu";
+import NotificationBell from "./NotificationBell";
 import LangSwitch from "./LangSwitch";
 import { useAuth, type Role } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -26,6 +27,7 @@ const menus: Record<Role, MenuItem[]> = {
     ...common,
   ],
   EMPLOYER: [
+    { href: "/employer", label: "Басты бет|Главная|Home" },
     { href: "/employer/applications", label: "Өтінімдер|Заявки|Applications" },
     { href: "/employer/vacancies/new", label: "Вакансия жариялау|Опубликовать вакансию|Post a job" },
     { href: "/employer/offers", label: "Ұсыныстар|Предложения|Offers" },
@@ -43,7 +45,7 @@ const menus: Record<Role, MenuItem[]> = {
 
 const homes: Record<Role, string> = {
   CANDIDATE: "/profile",
-  EMPLOYER: "/employer/applications",
+  EMPLOYER: "/employer",
   ADMIN: "/admin",
 };
 
@@ -61,7 +63,7 @@ export default function Header() {
 
   const links: MenuItem[] = user ? menus[user.role] ?? [] : guestLinks;
   const home = user ? homes[user.role] ?? "/profile" : "/start";
-  const active = (h: string) => path === h || (h !== "/admin" && path.startsWith(h + "/"));
+  const active = (h: string) => path === h || (h !== "/admin" && h !== "/employer" && path.startsWith(h + "/"));
 
   return (
     <header
@@ -89,6 +91,7 @@ export default function Header() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
+          {user && <NotificationBell />}
           <LangSwitch />
           <ThemeToggle />
           <UserMenu />
