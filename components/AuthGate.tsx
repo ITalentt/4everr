@@ -6,13 +6,14 @@ import { useAuth, type Role } from "@/lib/auth";
 type Need = "PUBLIC" | "ANY" | Role;
 const home: Record<Role, string> = {
   CANDIDATE: "/profile",
-  EMPLOYER: "/employer/applications",
+  EMPLOYER: "/employer",
   ADMIN: "/admin/users",
 };
 
 function need(path: string): Need {
   // /start is the sign-in page; /feedback is shown to everyone and asks visitors to sign in inside the page.
-  if (path.startsWith("/start") || path.startsWith("/feedback")) return "PUBLIC";
+  // Password recovery pages must be reachable without being signed in.
+  if (path.startsWith("/start") || path.startsWith("/feedback") || path.startsWith("/forgot-password") || path.startsWith("/reset-password")) return "PUBLIC";
   if (path.startsWith("/admin")) return "ADMIN";
   if (path.startsWith("/employer")) return "EMPLOYER";
   if (["/profile", "/resume", "/me", "/jobs"].some((p) => path.startsWith(p))) return "CANDIDATE";
