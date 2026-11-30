@@ -5,7 +5,6 @@ import SkillPlanets, { type Skill } from "@/components/SkillPlanets";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useLocal } from "@/lib/store";
-import { sectionHref, sections } from "@/lib/sections";
 
 const day = (ms = 0) => new Date(Date.now() - ms).toISOString().slice(0, 10);
 
@@ -76,26 +75,6 @@ export default function ProfilePage() {
                   <div className="h-full rounded bg-brand" style={{ width: `${q.progress}%` }} />
                 </div>
               </div>
-            ))}
-          </div>
-        </section>
-
-        <section>
-          <h2 className="text-lg font-bold text-ink">{t("Бөлімдер|Разделы|Sections")}</h2>
-          <div className="mt-3 grid gap-4 sm:grid-cols-2">
-            {sections.map((s) => (
-              <Link
-                key={s.slug}
-                href={sectionHref(s.slug)}
-                className="flex items-start gap-3 rounded-2xl border border-line bg-sf p-5 transition-colors hover:bg-soft"
-              >
-                <s.icon className="text-2xl" aria-hidden="true" />
-                <span className="grow">
-                  <span className="block font-semibold text-ink">{t(s.title)}</span>
-                  <span className="mt-0.5 block text-sm text-mute">{t(s.desc)}</span>
-                </span>
-                <span className="text-brand" aria-hidden>→</span>
-              </Link>
             ))}
           </div>
         </section>
