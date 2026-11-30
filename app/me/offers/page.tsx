@@ -42,7 +42,6 @@ export default function MyOffersPage() {
           <div className="grid sm:grid-cols-2 gap-3 text-sm">
             <div className="border border-line rounded-xl p-3"><p className="text-mute">{t("Жалақы|Зарплата|Salary")}</p><p className="font-bold text-brand">{o.salary}</p></div>
             <div className="border border-line rounded-xl p-3"><p className="text-mute">{t("Формат|Формат|Format")}</p><p className="font-semibold">{t(o.format)}</p></div>
-            <div className="border border-line rounded-xl p-3"><p className="text-mute">{t("Жауап беру мерзімі|Срок ответа|Reply deadline")}</p><p className="font-semibold">{o.deadline}</p></div>
             <div className="border border-line rounded-xl p-3"><p className="text-mute">{t("Байланыс|Контакт|Contact")}</p><p className="font-semibold">{o.contact}</p></div>
           </div>
           <div><h3 className="font-semibold mb-1">{t("Жұмыс берушінің хабарламасы|Сообщение работодателя|Employer message")}</h3><p className="text-mute">{t(o.message)}</p></div>
