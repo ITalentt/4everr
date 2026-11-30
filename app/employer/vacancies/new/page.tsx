@@ -7,6 +7,8 @@ import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { createJob, fetchCompany, fetchDirections, type CompanyInfo } from "@/lib/db";
 import { toast } from "@/lib/fx";
+import { cityDisplay, cityKeyOf, cityOptions, cityStored } from "@/lib/cities";
+import { CATEGORIES, categoryLabel, directionOptions, directionStored } from "@/lib/catalog";
 
 const STEPS = ["Негізгі|Основное|Basics", "Талаптар|Требования|Requirements", "Шарттар|Условия|Conditions", "Сұрақтар|Вопросы|Questions"];
 const EXP = [["NONE", "Тәжірибесіз|Без опыта|No experience"], ["1-3", "1–3 жыл|1–3 года|1–3 years"], ["3-6", "3–6 жыл|3–6 лет|3–6 years"], ["6+", "6 жылдан артық|Более 6 лет|6+ years"]];
@@ -17,7 +19,7 @@ const digits = (s: string) => s.replace(/\D/g, "");
 const n = (s: string) => Number(s).toLocaleString("ru-RU");
 
 export default function NewVacancyPage() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { user } = useAuth();
   const router = useRouter();
   const [f, setF] = useState(init);
@@ -28,6 +30,9 @@ export default function NewVacancyPage() {
   const [dirs, setDirs] = useState<string[]>([]);
   const [co, setCo] = useState<CompanyInfo | null>(null);
   const set = <K extends keyof typeof init>(k: K, v: (typeof init)[K]) => setF((p) => ({ ...p, [k]: v }));
+  const [cat, setCat] = useState("it");
+  const cityKey = cityKeyOf(f.city);
+  const specOpts = directionOptions(cat, dirs, lang);
 
   useEffect(() => { fetchDirections().then(setDirs).catch(() => {}); }, []);
   useEffect(() => { if (user) fetchCompany(user.id).then(setCo); }, [user]);
@@ -53,8 +58,8 @@ export default function NewVacancyPage() {
     setBusy(true); setErr("");
     try {
       await createJob(user.id, {
-        title: f.title.trim(), city: f.city.trim(), format: f.format, salary, level: f.level,
-        direction: f.direction || null, tags: f.skills, description: f.desc.trim(), requirements: f.reqs.split("\n").map((x) => x.trim()).filter(Boolean),
+        title: f.title.trim(), city: cityStored(f.city), format: f.format, salary, level: f.level,
+        direction: f.direction ? directionStored(f.direction) : null, tags: f.skills, description: f.desc.trim(), requirements: f.reqs.split("\n").map((x) => x.trim()).filter(Boolean),
         salaryFrom: from, salaryTo: to, salaryTax: f.tax, experience: f.experience, employment: f.employment,
         address: f.address.trim(), questions: f.questions.map((x) => x.trim()).filter(Boolean),
       });
@@ -88,11 +93,14 @@ export default function NewVacancyPage() {
         {step === 0 && <>
           <div>{L("Вакансия атауы *|Название вакансии *|Job title *")}<input className="inp mt-1" value={f.title} onChange={(e) => set("title", e.target.value)} /></div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>{L("IT бағыты|IT-направление|IT direction")}<select className="inp mt-1" value={f.direction} onChange={(e) => set("direction", e.target.value)}><option value="">—</option>{dirs.map((d) => <option key={d}>{d}</option>)}</select></div>
+            <div>{L("Сала|Сфера|Field")}<select className="inp mt-1" value={cat} onChange={(e) => { setCat(e.target.value); set("direction", ""); }}>{CATEGORIES.map((c) => <option key={c.key} value={c.key}>{categoryLabel(c.key, lang)}</option>)}</select></div>
+            <div>{L("Мамандық|Специальность|Specialty")}<select className="inp mt-1" value={f.direction} disabled={!specOpts.length} onChange={(e) => set("direction", e.target.value)}><option value="">—</option>{specOpts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></div>
             <div>{L("Деңгей|Уровень|Level")}<select className="inp mt-1" value={f.level} onChange={(e) => set("level", e.target.value)}>{["Intern", "Junior", "Middle", "Senior"].map((x) => <option key={x}>{x}</option>)}</select></div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>{L("Қала *|Город *|City *")}<input className="inp mt-1" value={f.city} onChange={(e) => set("city", e.target.value)} /></div>
+            <div>{L("Қала *|Город *|City *")}<input className="inp mt-1" list="kz-cities" placeholder={t("Мысалы: Alma-ata|Например: Alma-ata|For example: Alma-ata")} value={f.city} onChange={(e) => set("city", e.target.value)} />
+              <datalist id="kz-cities">{cityOptions(lang).map((c) => <option key={c.value} value={c.label} />)}</datalist>
+              {f.city.trim() && <p className="mt-1 text-xs text-mute">{cityKey ? `✓ ${cityDisplay(f.city, lang)}` : t("Бұл қала тізімде жоқ, енгізілген атымен сақталады|Такого города нет в списке, сохранится введённое название|This city is not in the list, the name you entered will be saved")}</p>}</div>
             <div>{L("Мекенжай|Адрес|Address")}<input className="inp mt-1" value={f.address} onChange={(e) => set("address", e.target.value)} /></div>
           </div>
         </>}
@@ -118,7 +126,7 @@ export default function NewVacancyPage() {
             <div key={i} className="flex gap-2"><input className="inp" value={q} onChange={(e) => set("questions", f.questions.map((x, j) => (j === i ? e.target.value : x)))} /><button type="button" className="btn btn-s" aria-label="Remove" onClick={() => set("questions", f.questions.filter((_, j) => j !== i))}><FiX /></button></div>
           ))}
           {f.questions.length < 5 && <button type="button" className="btn btn-s w-fit" onClick={() => set("questions", [...f.questions, ""])}><FiPlus className="mr-1 inline" />{t("Сұрақ қосу|Добавить вопрос|Add question")}</button>}
-          <div className="rounded-xl bg-soft p-4 text-sm"><b>{f.title || "—"}</b><br />{f.city} · {t(FMT.find((x) => x[0] === f.format)![1])} · {f.from || f.to ? `${f.from ? n(f.from) : ""} – ${f.to ? n(f.to) : ""} ₸` : t("Келісім бойынша|По договорённости|Negotiable")}<br />{f.skills.join(", ")}</div>
+          <div className="rounded-xl bg-soft p-4 text-sm"><b>{f.title || "—"}</b><br />{cityDisplay(f.city, lang)} · {t(FMT.find((x) => x[0] === f.format)![1])} · {f.from || f.to ? `${f.from ? n(f.from) : ""} – ${f.to ? n(f.to) : ""} ₸` : t("Келісім бойынша|По договорённости|Negotiable")}<br />{f.skills.join(", ")}</div>
         </>}
         <div className="flex justify-between">
           <button type="button" className="btn btn-s" disabled={step === 0} onClick={() => { setErr(""); setStep(step - 1); }}><FiArrowLeft className="mr-1 inline" />{t("Артқа|Назад|Back")}</button>
