@@ -8,6 +8,7 @@ import {
   FiHome, FiLogOut, FiMap, FiMenu, FiMessageSquare, FiSettings, FiUser, FiUsers,
 } from "react-icons/fi";
 import AdminLoading from "@/components/AdminLoading";
+import NotificationBell from "@/components/NotificationBell";
 import LangSwitch from "@/components/LangSwitch";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -70,6 +71,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="mt-auto border-t border-line pt-2">
+          <div className="mb-2 flex items-center gap-1 px-1">
+            <NotificationBell placement="side" />
+          </div>
           <div className={`mb-2 px-1 transition-opacity ${expanded ? "opacity-100" : "pointer-events-none opacity-0"}`} aria-hidden={!expanded}>
             <LangSwitch />
           </div>
