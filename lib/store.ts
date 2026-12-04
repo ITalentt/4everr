@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export function useLocal<T>(key: string, initial: T): [T, (v: T) => void] {
   const [val, setVal] = useState<T>(initial);
@@ -16,6 +16,6 @@ export function useLocal<T>(key: string, initial: T): [T, (v: T) => void] {
     window.addEventListener("storage", on);
     return () => window.removeEventListener("storage", on);
   }, [key]);
-  const save = (v: T) => { setVal(v); localStorage.setItem(key, JSON.stringify(v)); };
+  const save = useCallback((v: T) => { setVal(v); localStorage.setItem(key, JSON.stringify(v)); }, [key]);
   return [val, save];
 }
