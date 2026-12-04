@@ -10,41 +10,50 @@ alter table public.profiles
   add column if not exists verification_reference text not null default '',
   add column if not exists verification_notes text not null default '';
 
--- Wrap the profile editor so changing a company's identity always clears an old approval.
-do $$
-begin
-  if to_regprocedure('public.admin_update_profile_details_v1(uuid,text,text,text,text,text,text,text)') is null
-     and to_regprocedure('public.admin_update_profile_details(uuid,text,text,text,text,text,text,text)') is not null then
-    alter function public.admin_update_profile_details(uuid, text, text, text, text, text, text, text)
-      rename to admin_update_profile_details_v1;
-  end if;
-end; $$;
-
+-- Update admin profile editing directly. Do not depend on an older migration's
+-- admin_update_profile_details function being present in an existing project.
 create or replace function public.admin_update_profile_details(
   target uuid, p_name text, p_phone text, p_city text,
   p_company_name text, p_company_about text, p_contact_phone text, p_bin text
 ) returns void
 language plpgsql security definer set search_path = public as $$
-declare before_name text; before_bin text; after_name text; after_bin text;
+declare current_role text; before_name text; before_bin text; changed_identity boolean;
 begin
   if not public.is_site_admin() then raise exception 'Admin access required'; end if;
-  select company_name, bin into before_name, before_bin from public.profiles where id = target for update;
+  if length(trim(coalesce(p_name, ''))) < 2 then raise exception 'Name must contain at least 2 characters'; end if;
+  if nullif(trim(coalesce(p_bin, '')), '') is not null and trim(p_bin) !~ '^[0-9]{12}$' then
+    raise exception 'БИН 12 саннан тұруы керек|БИН должен состоять из 12 цифр|BIN must be 12 digits';
+  end if;
+  select role::text, company_name, bin into current_role, before_name, before_bin
+  from public.profiles where id = target for update;
   if not found then raise exception 'Profile not found'; end if;
-  perform public.admin_update_profile_details_v1(
-    target, p_name, p_phone, p_city, p_company_name, p_company_about, p_contact_phone, p_bin
+  changed_identity := current_role = 'EMPLOYER' and (
+    before_name is distinct from nullif(trim(coalesce(p_company_name, '')), '')
+    or before_bin is distinct from nullif(trim(coalesce(p_bin, '')), '')
   );
-  select company_name, bin into after_name, after_bin from public.profiles where id = target;
-  if before_name is distinct from after_name or before_bin is distinct from after_bin then
-    update public.profiles set
-      verified = false, verification_requested_at = null, verification_checked_at = null,
-      verification_checked_by = null, verification_reference = '', verification_notes = ''
-    where id = target and role::text = 'EMPLOYER';
-    update public.vacancies set company = coalesce(after_name, ''), moderation = 'PENDING'
+  update public.profiles set
+    name = trim(p_name),
+    phone = nullif(trim(coalesce(p_phone, '')), ''),
+    city = nullif(trim(coalesce(p_city, '')), ''),
+    company_name = case when current_role = 'EMPLOYER' then nullif(trim(coalesce(p_company_name, '')), '') else company_name end,
+    company_about = case when current_role = 'EMPLOYER' then coalesce(p_company_about, '') else company_about end,
+    contact_phone = case when current_role = 'EMPLOYER' then nullif(trim(coalesce(p_contact_phone, '')), '') else contact_phone end,
+    bin = case when current_role = 'EMPLOYER' then nullif(trim(coalesce(p_bin, '')), '') else bin end,
+    verified = case when changed_identity then false else verified end,
+    verification_requested_at = case when changed_identity then null else verification_requested_at end,
+    verification_checked_at = case when changed_identity then null else verification_checked_at end,
+    verification_checked_by = case when changed_identity then null else verification_checked_by end,
+    verification_reference = case when changed_identity then '' else verification_reference end,
+    verification_notes = case when changed_identity then '' else verification_notes end
+  where id = target;
+  if changed_identity then
+    update public.vacancies set company = nullif(trim(coalesce(p_company_name, '')), ''), moderation = 'PENDING'
     where employer_id = target;
   end if;
+  insert into public.admin_log(action, target_id, details, actor_id)
+  values ('UPDATE_PROFILE', target, 'Profile details updated', auth.uid());
 end; $$;
 revoke all on function public.admin_update_profile_details(uuid, text, text, text, text, text, text, text) from public;
-revoke all on function public.admin_update_profile_details_v1(uuid, text, text, text, text, text, text, text) from public, anon, authenticated;
 grant execute on function public.admin_update_profile_details(uuid, text, text, text, text, text, text, text) to authenticated;
 
 create or replace function public.update_my_company_profile(
