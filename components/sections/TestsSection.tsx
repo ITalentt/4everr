@@ -1,62 +1,65 @@
 "use client";
+
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useLocal } from "@/lib/store";
 import { DATA_KEYS, fmtDate } from "@/lib/sections";
+import { tests } from "@/lib/quizdata";
+import type { TestResult } from "@/lib/study-plan";
 
-type Result = { test: string; level: string; score: number; time: string; date: string };
-const seed: Result[] = [
-  { test: "HTML", level: "Middle", score: 92, time: "18:40", date: "2026-10-29" },
-  { test: "JavaScript", level: "Junior", score: 64, time: "24:10", date: "2026-10-26" },
-  { test: "CSS", level: "Middle", score: 85, time: "21:05", date: "2026-10-22" },
-  { test: "Java", level: "Junior", score: 41, time: "29:55", date: "2026-10-17" },
-  { test: "JavaScript", level: "Junior", score: 52, time: "27:30", date: "2026-10-09" },
-  { test: "HTML", level: "Junior", score: 88, time: "12:20", date: "2026-10-02" },
-];
 const cls = (n: number) => (n >= 75 ? "c-ok" : n >= 50 ? "c-w" : "c-b");
 
 export default function TestsSection() {
   const { user } = useAuth();
   const { t, lang } = useI18n();
-  const [all] = useLocal<Result[]>(DATA_KEYS.results(user?.email ?? ""), seed);
-  const [f, setF] = useState("ALL");
-  const names = Array.from(new Set(all.map((r) => r.test)));
-  const list = all.filter((r) => f === "ALL" || r.test === f);
-  const avg = all.length ? Math.round(all.reduce((a, r) => a + r.score, 0) / all.length) : 0;
-  const best = all.reduce((m, r) => (r.score > m.score ? r : m), all[0] ?? { test: "—", score: 0 } as Result);
+  const [all] = useLocal<TestResult[]>(DATA_KEYS.results(user?.email ?? "guest"), []);
+  const [filter, setFilter] = useState("ALL");
+  const names = useMemo(() => Array.from(new Set(all.map((r) => r.topic))), [all]);
+  const list = all.filter((r) => filter === "ALL" || r.topic === filter);
+  const avg = all.length ? Math.round(all.reduce((sum, r) => sum + (r.score / r.total) * 100, 0) / all.length) : 0;
+  const best = all.reduce((current, r) => (r.score / r.total > current.score / current.total ? r : current), all[0] ?? { topic: "—", score: 0, total: 1, date: "" });
 
-  if (all.length === 0)
+  if (all.length === 0) {
     return (
       <div className="card p-6 grid gap-3 justify-items-start">
         <p className="text-mute">{t("Тест тапсырылмаған.|Тесты ещё не пройдены.|No tests taken yet.")}</p>
-        <Link href="/test" className="btn btn-p">{t("Тест тапсыру|Пройти тест|Take a test")}</Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/test" className="btn btn-p">{t("Тест тапсыру|Пройти тест|Take a test")}</Link>
+          <Link href="/profile/study-plan" className="btn btn-s">{t("Жеке оқу жоспары|Личный план обучения|Study plan")}</Link>
+        </div>
       </div>
     );
+  }
+
   return (
-    <>
-      <div className="grid sm:grid-cols-3 gap-3">
-        <div className="card p-4"><p className="text-sm text-mute">{t("Тест саны|Всего тестов|Tests taken")}</p><p className="font-bold text-2xl">{all.length}</p></div>
-        <div className="card p-4"><p className="text-sm text-mute">{t("Орташа балл|Средний балл|Average")}</p><p className="font-bold text-2xl text-brand">{avg}%</p></div>
-        <div className="card p-4"><p className="text-sm text-mute">{t("Үздік нәтиже|Лучший результат|Best result")}</p><p className="font-bold text-2xl">{best.test} · {best.score}%</p></div>
+    <div className="grid gap-5">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="card p-4"><p className="text-sm text-mute">{t("Тест саны|Всего тестов|Tests taken")}</p><p className="text-2xl font-bold">{all.length}</p></div>
+        <div className="card p-4"><p className="text-sm text-mute">{t("Орташа балл|Средний балл|Average")}</p><p className="text-2xl font-bold text-brand">{avg}%</p></div>
+        <div className="card p-4"><p className="text-sm text-mute">{t("Үздік нәтиже|Лучший результат|Best result")}</p><p className="text-2xl font-bold">{t(tests[best.topic]?.name ?? best.topic)} · {Math.round((best.score / best.total) * 100)}%</p></div>
       </div>
       <div className="flex flex-wrap gap-2">
-        <button className={"btn " + (f === "ALL" ? "btn-p" : "btn-s")} onClick={() => setF("ALL")}>{t("Барлығы|Все|All")}</button>
-        {names.map((n) => <button key={n} className={"btn " + (f === n ? "btn-p" : "btn-s")} onClick={() => setF(n)}>{n}</button>)}
+        <button className={"btn " + (filter === "ALL" ? "btn-p" : "btn-s")} onClick={() => setFilter("ALL")}>{t("Барлығы|Все|All")}</button>
+        {names.map((name) => <button key={name} className={"btn " + (filter === name ? "btn-p" : "btn-s")} onClick={() => setFilter(name)}>{t(tests[name]?.name ?? name)}</button>)}
+        <Link href="/profile/study-plan" className="btn btn-s">{t("Оқу жоспары|План обучения|Study plan")}</Link>
       </div>
       <div className="grid gap-3">
-        {list.map((r, i) => (
-          <div key={i} className="card p-4 grid gap-2">
-            <div className="flex items-center justify-between gap-2">
-              <p className="font-semibold">{r.test} <span className="text-mute font-normal">· {r.level}</span></p>
-              <span className={"chip " + cls(r.score)}>{r.score}%</span>
-            </div>
-            <div className="h-2 rounded-full bg-line overflow-hidden"><div className="h-full bg-brand" style={{ width: r.score + "%" }} /></div>
-            <p className="text-xs text-mute">{t("Уақыт|Время|Time")}: {r.time} · {fmtDate(r.date, lang)}</p>
-          </div>
-        ))}
+        {list.map((result, index) => {
+          const percent = Math.round((result.score / result.total) * 100);
+          return (
+            <article key={result.topic + "-" + result.date + "-" + index} className="card grid gap-2 p-4">
+              <div className="flex items-center justify-between gap-3">
+                <p className="font-semibold">{t(tests[result.topic]?.name ?? result.topic)}</p>
+                <span className={"chip " + cls(percent)}>{percent}%</span>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-line"><div className="h-full bg-brand" style={{ width: percent + "%" }} /></div>
+              <p className="text-xs text-mute">{result.score}/{result.total} · {fmtDate(result.date, lang)}</p>
+            </article>
+          );
+        })}
       </div>
-    </>
+    </div>
   );
 }
