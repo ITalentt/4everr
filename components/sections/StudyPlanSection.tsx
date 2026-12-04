@@ -5,13 +5,14 @@ import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useLocal } from "@/lib/store";
 import { DATA_KEYS } from "@/lib/sections";
-import { buildStudyPlan, type TestResult } from "@/lib/study-plan";
+import { buildStudyPlan, suggestCareerDirection, type TestResult } from "@/lib/study-plan";
 
 export default function StudyPlanSection() {
   const { user } = useAuth();
   const { t } = useI18n();
   const [results] = useLocal<TestResult[]>(DATA_KEYS.results(user?.email ?? "guest"), []);
   const plan = buildStudyPlan(results);
+  const direction = suggestCareerDirection(results);
 
   if (plan.length === 0) {
     return (
@@ -24,8 +25,20 @@ export default function StudyPlanSection() {
 
   return (
     <div className="grid gap-4">
+      <section className="card grid gap-3 border-brand/30 p-5">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wide text-brand">{t("Сіздің бастапқы бағытыңыз|Ваш предварительный ориентир|Your starting direction")}</p>
+          <h2 className="mt-1 text-xl font-bold">{t(direction.title)}</h2>
+          <p className="mt-2 text-sm text-mute">{t(direction.reason)}</p>
+        </div>
+        <div className="rounded-xl bg-soft/60 p-4">
+          <p className="font-semibold">{t("Бағытты практикамен тексеріңіз|Проверьте направление на практике|Try the direction in practice")}</p>
+          <p className="mt-1 text-sm text-mute">{t(direction.project)}</p>
+        </div>
+        <p className="text-xs text-mute">{t("Бағыт тест нәтижелері бойынша ұсынылады. Соңғы таңдауды шағын жобаларды орындап, өз қызығушылығыңызды бағалағаннан кейін жасаңыз.|Направление предложено по результатам тестов. Окончательный выбор сделайте после небольших проектов и оценки собственного интереса.|This suggestion is based on quiz results. Make your decision after trying small projects and reflecting on your interests.")}</p>
+      </section>
       <div className="card flex flex-wrap items-center justify-between gap-3 p-4">
-        <p className="text-sm text-mute">{t("Тақырыптар балл бойынша әлсізінен бастап реттелді.|Темы отсортированы по результату, начиная с самых сложных.|Topics are ordered from the weakest score upward.")}</p>
+        <p className="text-sm text-mute">{t("Апталық жоспар: ең төмен нәтиже шыққан тақырыптан бастаңыз. Әр тақырыпта 3 тапсырма бар; сипаттамада уақыт пен дайын нәтиже көрсетілген.|План на неделю: начните с темы с самым низким баллом. В каждой теме 3 задания; в описании указаны время и результат.|Weekly plan: start with the lowest-scoring topic. Each topic has 3 tasks with time estimates and a concrete outcome.")}</p>
         <span className="chip c-i">{plan.filter((item) => item.state !== "strong").length} {t("дамыту керек|нужно улучшить|to improve")}</span>
       </div>
 
@@ -58,7 +71,7 @@ export default function StudyPlanSection() {
             <ol className="grid gap-3 sm:grid-cols-3">
               {item.steps.map((step, index) => (
                 <li key={step.title} className="rounded-xl bg-soft/60 p-4">
-                  <p className="text-xs font-bold text-brand">{t("ҚАДАМ|ШАГ|STEP")} {index + 1}</p>
+                  <p className="text-xs font-bold text-brand">{t("ТАПСЫРМА|ЗАДАНИЕ|TASK")} {index + 1}</p>
                   <h3 className="mt-1 font-semibold">{t(step.title)}</h3>
                   <p className="mt-1 text-sm text-mute">{t(step.description)}</p>
                 </li>
