@@ -2,6 +2,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useAuth, type Role } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
 
 type Need = "PUBLIC" | "ANY" | Role;
 const home: Record<Role, string> = {
@@ -22,6 +23,7 @@ function need(path: string): Need {
 
 export default function AuthGate({ children }: { children: React.ReactNode }) {
   const { user, ready } = useAuth();
+  const { t } = useI18n();
   const path = usePathname();
   const router = useRouter();
   const n = need(path);
@@ -32,7 +34,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   }, [ready, ok, user, router]);
 
   if (n === "PUBLIC") return <>{children}</>;
-  if (!ready) return <p className="p-8 text-mute">Жүктелуде...</p>;
-  if (!ok) return <p className="p-8 text-mute">Бағыттауда...</p>;
+  if (!ready) return <p className="p-8 text-mute">{t("Жүктелуде...|Загрузка...|Loading...")}</p>;
+  if (!ok) return <p className="p-8 text-mute">{t("Бағыттауда...|Перенаправление...|Redirecting...")}</p>;
   return <>{children}</>;
 }

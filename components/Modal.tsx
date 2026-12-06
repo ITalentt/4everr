@@ -1,7 +1,9 @@
 "use client";
 import { useEffect } from "react";
+import { useI18n } from "@/lib/i18n";
 
 export default function Modal({ open, onClose, title, wide, children }: { open: boolean; onClose: () => void; title: string; wide?: boolean; children: React.ReactNode }) {
+  const { t } = useI18n();
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -16,7 +18,7 @@ export default function Modal({ open, onClose, title, wide, children }: { open: 
       <div role="dialog" aria-modal="true" aria-label={title} className="card w-full p-6 grid gap-4" style={{ maxWidth: wide ? 720 : 520, maxHeight: "90vh", overflowY: "auto", animation: "rv .2s ease-out" }}>
         <div className="flex items-start justify-between gap-3">
           <h2 className="font-bold text-xl">{title}</h2>
-          <button onClick={onClose} aria-label="Close" className="text-mute text-2xl leading-none">×</button>
+          <button type="button" onClick={onClose} aria-label={t("Жабу|Закрыть|Close")} className="text-mute text-2xl leading-none">×</button>
         </div>
         {children}
       </div>

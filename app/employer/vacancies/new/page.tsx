@@ -107,8 +107,8 @@ export default function NewVacancyPage() {
         {step === 1 && <>
           <div>{L("Тәжірибе|Опыт|Experience")}{sel("experience", EXP)}</div>
           <div>{L("Негізгі дағдылар *|Ключевые навыки *|Key skills *")}
-            <div className="mt-1 flex gap-2"><input className="inp" value={skill} onChange={(e) => setSkill(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addSkill(); } }} /><button type="button" className="btn btn-s" aria-label="Add" onClick={addSkill}><FiPlus /></button></div>
-            <div className="mt-2 flex flex-wrap gap-2">{f.skills.map((s) => <span key={s} className="chip c-ok inline-flex items-center gap-1">{s}<button type="button" aria-label="Remove" onClick={() => set("skills", f.skills.filter((x) => x !== s))}><FiX /></button></span>)}</div></div>
+            <div className="mt-1 flex gap-2"><input className="inp" value={skill} onChange={(e) => setSkill(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addSkill(); } }} /><button type="button" className="btn btn-s" aria-label={t("Дағды қосу|Добавить навык|Add skill")} onClick={addSkill}><FiPlus /></button></div>
+            <div className="mt-2 flex flex-wrap gap-2">{f.skills.map((s) => <span key={s} className="chip c-ok inline-flex items-center gap-1">{s}<button type="button" aria-label={t("Дағдыны өшіру|Удалить навык|Remove skill")} onClick={() => set("skills", f.skills.filter((x) => x !== s))}><FiX /></button></span>)}</div></div>
           <div>{L("Сипаттама *|Описание *|Description *")}<textarea rows={4} className="inp mt-1" value={f.desc} onChange={(e) => set("desc", e.target.value)} /></div>
           <div>{L("Талаптар (әр жолға біреуден) *|Требования (по одному в строке) *|Requirements (one per line) *")}<textarea rows={3} className="inp mt-1" value={f.reqs} onChange={(e) => set("reqs", e.target.value)} /></div>
         </>}
@@ -123,7 +123,7 @@ export default function NewVacancyPage() {
         {step === 3 && <>
           <p className="text-sm text-mute">{t("Кандидатқа 5-ке дейін сұрақ қоюға болады. Міндетті емес.|До 5 вопросов кандидату. Необязательно.|Up to 5 questions for the candidate. Optional.")}</p>
           {f.questions.map((q, i) => (
-            <div key={i} className="flex gap-2"><input className="inp" value={q} onChange={(e) => set("questions", f.questions.map((x, j) => (j === i ? e.target.value : x)))} /><button type="button" className="btn btn-s" aria-label="Remove" onClick={() => set("questions", f.questions.filter((_, j) => j !== i))}><FiX /></button></div>
+            <div key={i} className="flex gap-2"><input className="inp" value={q} onChange={(e) => set("questions", f.questions.map((x, j) => (j === i ? e.target.value : x)))} /><button type="button" className="btn btn-s" aria-label={t("Сұрақты өшіру|Удалить вопрос|Remove question")} onClick={() => set("questions", f.questions.filter((_, j) => j !== i))}><FiX /></button></div>
           ))}
           {f.questions.length < 5 && <button type="button" className="btn btn-s w-fit" onClick={() => set("questions", [...f.questions, ""])}><FiPlus className="mr-1 inline" />{t("Сұрақ қосу|Добавить вопрос|Add question")}</button>}
           <div className="rounded-xl bg-soft p-4 text-sm"><b>{f.title || "—"}</b><br />{cityDisplay(f.city, lang)} · {t(FMT.find((x) => x[0] === f.format)![1])} · {f.from || f.to ? `${f.from ? n(f.from) : ""} – ${f.to ? n(f.to) : ""} ₸` : t("Келісім бойынша|По договорённости|Negotiable")}<br />{f.skills.join(", ")}</div>

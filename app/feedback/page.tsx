@@ -54,7 +54,7 @@ export default function FeedbackPage() {
         ))}
       </div>
       {kind === "REVIEW" && (
-        <div className="flex gap-1" role="radiogroup" aria-label="Rating">
+        <div className="flex gap-1" role="radiogroup" aria-label={t("Бағалау|Оценка|Rating")}>
           {[1, 2, 3, 4, 5].map((n) => (
             <button key={n} role="radio" aria-checked={rating === n} aria-label={String(n)} className="text-3xl" onClick={() => setRating(n)}>{n <= rating ? "★" : "☆"}</button>
           ))}

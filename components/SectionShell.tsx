@@ -17,7 +17,7 @@ export default function SectionShell({ slug, children }: { slug: SectionSlug; ch
           <p className="text-sm text-mute">{t(cur.desc)}</p>
         </div>
       </div>
-      <nav aria-label="Sections" className="flex gap-2 overflow-x-auto mt-5 mb-6 pb-1">
+      <nav aria-label={t("Бөлімдер|Разделы|Sections")} className="flex gap-2 overflow-x-auto mt-5 mb-6 pb-1">
         {sections.map((s) => (
           <Link key={s.slug} href={sectionHref(s.slug)} aria-current={s.slug === slug ? "page" : undefined} className={"btn whitespace-nowrap " + (s.slug === slug ? "btn-p" : "btn-s")}>
             {t(s.title)}

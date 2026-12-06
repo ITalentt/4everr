@@ -46,6 +46,7 @@ const FORMAT: Record<string, string> = {
   hybrid: "Гибрид|Гибрид|Hybrid",
   remote: "Қашықтан|Удалённо|Remote",
 };
+const DATE_LOCALE = { kk: "kk-KZ", ru: "ru-RU", en: "en-US" };
 
 const STATUS: Record<AppStatus, string> = {
   NEW: "Жаңа|Новая|New",
@@ -88,7 +89,7 @@ export default function JobDetailPage() {
   const params = useParams<{ id: string }>();
   const id = params.id;
   const { user } = useAuth();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
 
   const L = (s: string) => (s.includes("|") ? t(s) : s);
 
@@ -252,7 +253,7 @@ export default function JobDetailPage() {
             <span className={"chip " + STATUS_CLS[applied.status]}>{t(STATUS[applied.status])}</span>{" "}
             <span className="text-mute">
               {t("Өтініш жіберілген|Отклик отправлен|Application sent")} ·{" "}
-              {new Date(applied.created_at).toLocaleDateString("kk-KZ")}
+              {new Date(applied.created_at).toLocaleDateString(DATE_LOCALE[lang])}
             </span>
           </p>
         ) : !complete ? (

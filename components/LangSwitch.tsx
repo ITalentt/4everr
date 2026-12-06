@@ -9,9 +9,9 @@ const LANGS: { v: Lang; label: string; name: string }[] = [
 
 // The same segmented chip style as the direction and format choices in the vacancy form.
 export default function LangSwitch() {
-  const { lang, setLang } = useI18n();
+  const { lang, setLang, t } = useI18n();
   return (
-    <div className="seg seg-sm flex gap-1" role="radiogroup" aria-label="Language">
+    <div className="seg seg-sm flex gap-1" role="radiogroup" aria-label={t("Тіл|Язык|Language")}>
       {LANGS.map((l) => (
         <label key={l.v} title={l.name}>
           <input

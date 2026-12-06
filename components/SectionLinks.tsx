@@ -6,7 +6,7 @@ import { sectionHref, sections } from "@/lib/sections";
 export default function SectionLinks() {
   const { t } = useI18n();
   return (
-    <section aria-label="Sections">
+    <section aria-label={t("Бөлімдер|Разделы|Sections")}>
       <h2 className="font-bold text-lg mb-3">{t("Бөлімдер|Разделы|Sections")}</h2>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {sections.map((s) => (

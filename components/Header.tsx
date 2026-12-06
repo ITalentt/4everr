@@ -77,7 +77,7 @@ export default function Header() {
         </Link>
 
         {user?.role !== "ADMIN" && (
-          <nav className="flex gap-1 overflow-x-auto text-sm" aria-label="Main">
+          <nav className="flex gap-1 overflow-x-auto text-sm" aria-label={t("Негізгі мәзір|Главное меню|Main menu")}>
             {links.map((l) => (
               <Link
                 key={l.href}

@@ -13,7 +13,7 @@ const tabOf = (j: DbJob): Tab =>
     : j.expiresAt && new Date(j.expiresAt) < new Date() ? "EXPIRED" : "ACTIVE";
 
 export default function EmployerVacancies() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { user } = useAuth();
   const [jobs, setJobs] = useState<DbJob[]>([]);
   const [counts, setCounts] = useState<Record<string, { all: number; fresh: number }>>({});
@@ -29,7 +29,7 @@ export default function EmployerVacancies() {
       setJobs(j); setCounts(c);
     } catch (e) { setErr((e as Error).message); }
   }, [user]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
   async function remove(id: string) {
     if (!confirm(t("Вакансияны өшіресіз бе?|Удалить вакансию?|Delete this vacancy?"))) return;
@@ -53,11 +53,11 @@ export default function EmployerVacancies() {
         return (
           <div key={j.id} className="card flex flex-wrap items-center justify-between gap-3 p-4">
             <div className="grid gap-1"><b>{t(j.title)}</b><span className="text-sm text-mute">{t(j.city)} · {j.salary}</span>
-              <span className="text-xs text-mute"><FiEye className="mr-1 inline" />{j.views}{j.expiresAt ? ` · ${new Date(j.expiresAt).toLocaleDateString("ru-RU")}` : ""}</span></div>
+              <span className="text-xs text-mute"><FiEye className="mr-1 inline" />{j.views}{j.expiresAt ? ` · ${new Date(j.expiresAt).toLocaleDateString(({ kk: "kk-KZ", ru: "ru-RU", en: "en-US" })[lang])}` : ""}</span></div>
             <div className="flex items-center gap-2">
               <Link href="/employer/applications" className="btn btn-s"><FiUsers className="mr-1 inline" />{c?.all ?? 0}{c?.fresh ? <span className="chip c-w ml-2">+{c.fresh}</span> : null}</Link>
               <Link href={`/employer/vacancies/${j.id}/edit`} className="btn btn-s" aria-label={t("Өңдеу|Редактировать|Edit")}><FiEdit2 /></Link>
-              <button className="btn btn-s" aria-label="Delete" onClick={() => remove(j.id)}><FiTrash2 /></button>
+              <button className="btn btn-s" aria-label={t("Мұрағатқа жіберу|В архив|Archive job")} onClick={() => remove(j.id)}><FiTrash2 /></button>
             </div>
           </div>
         );

@@ -147,7 +147,7 @@ export default function ResumePage() {
                 <span className="w-28 text-sm font-semibold truncate">{s.name}</span>
                 <input type="range" min={0} max={100} value={s.level} onChange={(ev) => setLevel(i, Number(ev.target.value))} className="grow" aria-label={s.name} />
                 <span className="w-10 text-sm text-mute">{s.level}%</span>
-                <button onClick={() => del(i)} aria-label="Delete" className="text-mute">×</button>
+                <button type="button" onClick={() => del(i)} aria-label={t("Дағдыны өшіру|Удалить навык|Remove skill")} className="text-mute">×</button>
               </div>
             ))}
           </div>

@@ -32,6 +32,7 @@ const FORMAT: Record<string, string> = {
   hybrid: "Гибрид|Гибрид|Hybrid",
   remote: "Қашықтан|Удалённо|Remote",
 };
+const DATE_LOCALE = { kk: "kk-KZ", ru: "ru-RU", en: "en-US" };
 
 const STATUS: Record<AppStatus, string> = {
   NEW: "Жаңа|Новая|New",
@@ -97,21 +98,29 @@ export default function JobsPage() {
   }, [user]);
 
   useEffect(() => {
-    load();
+    void Promise.resolve().then(load);
   }, [load]);
 
   useEffect(() => {
-    fetchDirections().then(setDbDirections).catch(() => {});
+    let active = true;
+    fetchDirections().then((directions) => { if (active) setDbDirections(directions); }).catch(() => {});
+    return () => { active = false; };
   }, []);
 
   const all: JobView[] = vacancies;
 
   useEffect(() => {
     if (deepLinked.current) return;
-    deepLinked.current = true;
     const id = new URLSearchParams(window.location.search).get("job");
-    const found = id ? all.find((v) => v.id === id) : undefined;
-    if (found) setJob(found);
+    const found = id ? vacancies.find((v) => v.id === id) : undefined;
+    if (!found) return;
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      deepLinked.current = true;
+      setJob(found);
+    });
+    return () => { active = false; };
   }, [vacancies]);
 
   const specOptions = (() => {
@@ -233,7 +242,7 @@ export default function JobsPage() {
           ))}
         </select>
         <div className="grid grid-cols-2 gap-3">
-          <select className="inp" aria-label="Format" value={fmt} onChange={(e) => setFmt(e.target.value)}>
+          <select className="inp" aria-label={t("Жұмыс форматы|Формат работы|Work format")} value={fmt} onChange={(e) => setFmt(e.target.value)}>
             <option value="all">{t("Барлық формат|Любой формат|Any format")}</option>
             {Object.keys(FORMAT).map((k) => (
               <option key={k} value={k}>{t(FORMAT[k])}</option>
@@ -347,7 +356,7 @@ export default function JobsPage() {
                 <span className={"chip " + STATUS_CLS[applied.status]}>{t(STATUS[applied.status])}</span>{" "}
                 <span className="text-mute">
                   {t("Өтініш жіберілген|Отклик отправлен|Application sent")} ·{" "}
-                  {new Date(applied.created_at).toLocaleDateString("kk-KZ")}
+                  {new Date(applied.created_at).toLocaleDateString(DATE_LOCALE[lang])}
                 </span>
               </p>
             ) : !complete ? (
