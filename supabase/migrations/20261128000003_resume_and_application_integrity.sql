@@ -44,6 +44,20 @@ alter table public.applications
   add column if not exists vacancy_id uuid references public.vacancies(id) on delete cascade,
   add column if not exists resume_id uuid references public.resumes(id) on delete set null,
   add column if not exists letter text not null default '';
+-- Some older installs used text for vacancy_id while new installs use uuid.
+-- Normalize legacy text IDs before copying them into the uuid job_id column.
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'applications'
+      and column_name = 'vacancy_id' and data_type in ('text', 'character varying')
+  ) then
+    alter table public.applications
+      alter column vacancy_id type uuid
+      using nullif(trim(vacancy_id::text), '')::uuid;
+  end if;
+end; $$;
 
 do $$
 begin
