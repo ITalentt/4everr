@@ -137,7 +137,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (active) setUser(null);
       }
     };
-    if (active) setAccounts(publicAccounts(readStoredAccounts()));
     const timeout = window.setTimeout(() => { if (active) setReady(true); }, 7000);
     const { data: sub } = client.auth.onAuthStateChange((_e, session) => { void sync(session); });
     client.auth.getSession()

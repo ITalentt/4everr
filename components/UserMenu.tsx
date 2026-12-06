@@ -54,7 +54,7 @@ export default function UserMenu() {
   }
 
   async function chooseAccount(id: string) {
-    if (id === user.id || accountBusy) return;
+    if (!user || id === user.id || accountBusy) return;
     setAccountBusy(true);
     setAccountMessage(null);
     try {

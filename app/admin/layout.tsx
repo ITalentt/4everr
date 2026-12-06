@@ -10,6 +10,7 @@ import {
 import AdminLoading from "@/components/AdminLoading";
 import NotificationBell from "@/components/NotificationBell";
 import LangSwitch from "@/components/LangSwitch";
+import UserMenu from "@/components/UserMenu";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 
@@ -87,7 +88,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           </button>
         </div>
       </aside>
-      <section className="ml-16 min-w-0">{children}</section>
+      <section className="ml-16 min-w-0">
+        <div className="sticky top-0 z-40 flex h-14 items-center justify-end border-b border-line bg-sf px-4">
+          <UserMenu />
+        </div>
+        {children}
+      </section>
     </div>
   );
 }
