@@ -1,3 +1,6 @@
+"use client";
+
+import { useI18n } from "@/lib/i18n";
 import type { ResumeRow } from "@/lib/userdata";
 
 type Props = {
@@ -11,13 +14,14 @@ export default function ResumePicker({
   value,
   onChange,
 }: Props) {
+  const { t } = useI18n();
   if (resumes.length === 0) {
-    return <p>Өтінім жібермес бұрын резюме жасаңыз.</p>;
+    return <p>{t("Өтінім жібермес бұрын резюме жасаңыз.|Создайте резюме перед отправкой заявки.|Create a resume before applying.")}</p>;
   }
 
   return (
     <fieldset className="grid gap-2">
-      <legend className="font-semibold">Қай резюмені жібересіз?</legend>
+      <legend className="font-semibold">{t("Қай резюмені жібересіз?|Какое резюме отправить?|Which resume would you like to send?")}</legend>
 
       {resumes.map((resume) => (
         <label
@@ -34,7 +38,7 @@ export default function ResumePicker({
           <span>
             <strong>{resume.title}</strong>
             {resume.is_primary && (
-              <small className="ml-2 text-brand">Негізгі резюме</small>
+              <small className="ml-2 text-brand">{t("Негізгі резюме|Основное резюме|Primary resume")}</small>
             )}
           </span>
         </label>
