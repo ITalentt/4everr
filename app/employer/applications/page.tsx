@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
+import { useI18n } from "@/lib/i18n";
 
 type Row = {
   id: string;
@@ -22,12 +23,13 @@ type Row = {
 };
 
 const STATUSES: { v: string; label: string }[] = [
-  { v: "NEW", label: "Жаңа" },
-  { v: "VIEWED", label: "Қаралды" },
-  { v: "INTERVIEW", label: "Сұхбатқа шақырылды" },
-  { v: "HIRED", label: "Қабылданды" },
-  { v: "REJECTED", label: "Бас тартылды" },
+  { v: "NEW", label: "Жаңа|Новая|New" },
+  { v: "VIEWED", label: "Қаралды|Просмотрена|Viewed" },
+  { v: "INTERVIEW", label: "Сұхбатқа шақырылды|Приглашён на собеседование|Invited to interview" },
+  { v: "HIRED", label: "Қабылданды|Принят|Hired" },
+  { v: "REJECTED", label: "Бас тартылды|Отклонена|Rejected" },
 ];
+const locale = { kk: "kk-KZ", ru: "ru-RU", en: "en-US" };
 
 function skillsText(s: unknown) {
   if (Array.isArray(s)) return s.join(", ");
@@ -36,6 +38,7 @@ function skillsText(s: unknown) {
 }
 
 export default function EmployerApplications() {
+  const { t, lang } = useI18n();
   const [rows, setRows] = useState<Row[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -50,12 +53,15 @@ export default function EmployerApplications() {
     else setRows((data ?? []) as Row[]);
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
   async function changeStatus(id: string, status: string) {
     setBusy(id);
     setErr(null);
-    const { error } = await supabase().from("applications").update({ status }).eq("id", id);
+    const { error } = await supabase().rpc("employer_set_application_status", {
+      target: id,
+      new_status: status,
+    });
     if (error) setErr(error.message);
     await load();
     setBusy(null);
@@ -63,7 +69,7 @@ export default function EmployerApplications() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold text-ink">Өтінімдер ({rows.length})</h1>
+      <h1 className="text-2xl font-bold text-ink">{t("Өтінімдер|Заявки|Applications")} ({rows.length})</h1>
       {err && <p className="rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-500">{err}</p>}
 
       <div className="grid gap-3">
@@ -71,48 +77,51 @@ export default function EmployerApplications() {
           <div key={r.id} className="rounded-2xl border border-line bg-sf p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="font-semibold text-ink">{r.name || "Аты жоқ"}</p>
+                <p className="font-semibold text-ink">{r.name || t("Аты көрсетілмеген|Имя не указано|Name not provided")}</p>
                 <p className="text-sm text-mute">{r.position || "—"} · {r.city || "—"}</p>
-                <p className="mt-2 text-sm text-ink">Вакансия: {r.job_title}</p>
-                <p className="text-xs text-mute">{new Date(r.created_at).toLocaleDateString("kk-KZ")}</p>
+                <p className="mt-2 text-sm text-ink">{t("Вакансия|Вакансия|Job")}: {t(r.job_title)}</p>
+                <p className="text-xs text-mute">{new Date(r.created_at).toLocaleDateString(locale[lang])}</p>
               </div>
               <select
+                aria-label={t("Өтінім күйі|Статус заявки|Application status")}
                 value={r.status}
                 disabled={busy === r.id}
                 onChange={(e) => changeStatus(r.id, e.target.value)}
                 className="rounded-lg border border-line bg-bg px-2 py-1 text-ink"
               >
                 {STATUSES.map((s) => (
-                  <option key={s.v} value={s.v}>{s.label}</option>
+                  <option key={s.v} value={s.v}>{t(s.label)}</option>
                 ))}
               </select>
             </div>
 
             <button
+              type="button"
+              aria-expanded={open === r.id}
               onClick={() => setOpen(open === r.id ? null : r.id)}
               className="mt-3 text-sm text-brand underline-offset-2 hover:underline"
             >
-              {open === r.id ? "Толығырақ жасыру" : "Кандидат туралы толығырақ"}
+              {open === r.id ? t("Толығырақ жасыру|Скрыть подробности|Hide details") : t("Кандидат туралы толығырақ|Подробнее о кандидате|More about candidate")}
             </button>
 
             {open === r.id && (
               <div className="mt-3 grid gap-3 text-sm">
                 {r.photo && <img src={r.photo} alt="" className="h-20 w-20 rounded-xl object-cover" />}
                 <p><span className="text-mute">Email:</span> {r.email || "—"}</p>
-                <p><span className="text-mute">Телефон:</span> {r.phone || "—"}</p>
-                <p><span className="text-mute">Білімі:</span> {r.education || "—"}</p>
-                <p><span className="text-mute">Дағдылары:</span> {skillsText(r.skills)}</p>
+                <p><span className="text-mute">{t("Телефон|Телефон|Phone")}:</span> {r.phone || "—"}</p>
+                <p><span className="text-mute">{t("Білімі|Образование|Education")}:</span> {r.education || "—"}</p>
+                <p><span className="text-mute">{t("Дағдылары|Навыки|Skills")}:</span> {skillsText(r.skills)}</p>
                 <div>
-                  <p className="text-mute">Өзі туралы:</p>
+                  <p className="text-mute">{t("Өзі туралы|О себе|About")}:</p>
                   <p className="whitespace-pre-line">{r.about || "—"}</p>
                 </div>
                 <div>
-                  <p className="text-mute">Сопроводительное хат:</p>
-                  <p className="whitespace-pre-line rounded-xl bg-soft p-4">{r.letter || "Хат жазылмаған"}</p>
+                  <p className="text-mute">{t("Қысқаша хат|Сопроводительное письмо|Cover letter")}:</p>
+                  <p className="whitespace-pre-line rounded-xl bg-soft p-4">{r.letter || t("Хат жазылмаған|Письмо не добавлено|No letter provided")}</p>
                 </div>
                 {r.cover && (
                   <div>
-                    <p className="text-mute">Cover:</p>
+                    <p className="text-mute">{t("Қосымша хат|Дополнительное письмо|Additional letter")}:</p>
                     <p className="whitespace-pre-line rounded-xl bg-soft p-4">{r.cover}</p>
                   </div>
                 )}
@@ -120,7 +129,7 @@ export default function EmployerApplications() {
             )}
           </div>
         ))}
-        {rows.length === 0 && !err && <p className="py-8 text-center text-mute">Өтінім жоқ.</p>}
+        {rows.length === 0 && !err && <p className="py-8 text-center text-mute">{t("Өтінім жоқ.|Заявок пока нет.|No applications yet.")}</p>}
       </div>
     </div>
   );
