@@ -12,6 +12,7 @@ import { BRAND } from "@/lib/brand";
 type MenuItem = { href: string; label: string };
 
 const common: MenuItem[] = [
+  { href: "/opportunities", label: "IT мүмкіндіктер|IT-возможности|IT opportunities" },
   { href: "/test", label: "Тест|Тест|Test" },
   { href: "/survey", label: "Сауалнама|Опрос|Survey" },
   { href: "/feedback", label: "Пікір|Отзыв|Feedback" },
@@ -51,6 +52,7 @@ const homes: Record<Role, string> = {
 
 // Visitors who are not signed in can still find the place to leave feedback.
 const guestLinks: MenuItem[] = [
+  { href: "/opportunities", label: "IT мүмкіндіктер|IT-возможности|IT opportunities" },
   { href: "/feedback", label: "Пікір қалдыру|Оставить отзыв|Leave feedback" },
 ];
 

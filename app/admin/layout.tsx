@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   FiActivity, FiBarChart2, FiBriefcase, FiCheckSquare, FiFileText,
-  FiHome, FiLogOut, FiMap, FiMenu, FiMessageSquare, FiSettings, FiUser, FiUsers,
+  FiCalendar, FiHome, FiLogOut, FiMap, FiMenu, FiMessageSquare, FiSettings, FiUser, FiUsers,
 } from "react-icons/fi";
 import AdminLoading from "@/components/AdminLoading";
 import NotificationBell from "@/components/NotificationBell";
@@ -19,6 +19,7 @@ const NAV = [
   { href: "/admin/users", label: "Қолданушылар|Пользователи|Users", icon: FiUsers },
   { href: "/admin/employers", label: "Жұмыс берушілер|Работодатели|Employers", icon: FiBriefcase },
   { href: "/admin/vacancies", label: "Вакансиялар|Вакансии|Vacancies", icon: FiFileText },
+  { href: "/admin/opportunities", label: "IT мүмкіндіктер|IT-возможности|IT opportunities", icon: FiCalendar },
   { href: "/admin/directions", label: "IT бағыттары|IT-направления|IT Directions", icon: FiMap },
   { href: "/admin/applications", label: "Өтінімдер|Заявки|Applications", icon: FiCheckSquare },
   { href: "/admin/reviews", label: "Пікірлер|Отзывы|Reviews & Feedback", icon: FiMessageSquare },
