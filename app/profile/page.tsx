@@ -17,12 +17,6 @@ const skills: Skill[] = [
   { name: "Java", value: 30 },
 ];
 
-const quests = [
-  { title: "Профильді толтыру", reward: 50, progress: 100 },
-  { title: "Алғашқы резюме жасау", reward: 100, progress: 60 },
-  { title: "JavaScript тесті 80%", reward: 150, progress: 52 },
-];
-
 export default function ProfilePage() {
   const { t } = useI18n();
   const { user } = useAuth();
@@ -62,23 +56,8 @@ export default function ProfilePage() {
         </Link>
       </div>
 
-      {/* ОҢ: тапсырмалар, бөлімдер */}
+      {/* ОҢ: күнделікті тапсырма */}
       <div className="min-w-0 space-y-8">
-        <section>
-          <h2 className="text-lg font-bold text-ink">{t("Бастапқы тапсырмалар|Стартовые квесты|Starter quests")}</h2>
-          <div className="mt-3 grid gap-3 sm:grid-cols-3">
-            {quests.map((q) => (
-              <div key={q.title} className="rounded-2xl border border-line bg-sf p-4">
-                <span className="text-xs font-semibold text-brand">+{q.reward}</span>
-                <p className="mt-1 font-medium text-ink">{q.title}</p>
-                <div className="mt-3 h-1.5 overflow-hidden rounded bg-line">
-                  <div className="h-full rounded bg-brand" style={{ width: `${q.progress}%` }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
         <BugHunt daily={daily} onChange={saveDaily} />
       </div>
     </div>
