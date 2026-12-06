@@ -124,12 +124,13 @@ export function buildStudyPlan(results: TestResult[]): StudyTopic[] {
     .map(([topic, value]) => {
       const percent = Math.round((value.score / value.total) * 100);
       const guide = guides[topic.toLowerCase()];
+      const state: StudyTopic["state"] = percent < 50 ? "focus" : percent < 75 ? "practice" : "strong";
       return {
         topic,
         label: guide?.label ?? topic,
         percent,
         attempts: value.attempts,
-        state: percent < 50 ? "focus" : percent < 75 ? "practice" : "strong",
+        state,
         steps: guide?.steps ?? fallbackSteps,
       };
     })
