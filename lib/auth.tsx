@@ -1,12 +1,39 @@
 "use client";
 import { createContext, useContext, useEffect, useState } from "react";
-import type { Session } from "@supabase/supabase-js";
-import { hasSupabaseConfig, supabase } from "@/lib/supabase/client";
+import type { Session, SupabaseClient } from "@supabase/supabase-js";
+import { createTemporaryAuthClient, hasSupabaseConfig, supabase } from "@/lib/supabase/client";
 
 export type Role = "CANDIDATE" | "EMPLOYER" | "ADMIN";
 export type User = { id: string; name: string; email: string; role: Role; banned: boolean };
 export type Res = { error: string | null; role: Role | null };
 export type PwCheck = { len: boolean; letter: boolean; digit: boolean; symbol: boolean };
+export type SavedAccount = Pick<User, "id" | "name" | "email" | "role">;
+type StoredAccount = SavedAccount & { accessToken: string; refreshToken: string };
+const ACCOUNTS_KEY = "4everr:saved-accounts:v1";
+
+function readStoredAccounts(): StoredAccount[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(ACCOUNTS_KEY) ?? "[]");
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((x): x is StoredAccount => Boolean(
+      x && typeof x === "object" && typeof x.id === "string" && typeof x.name === "string" &&
+      typeof x.email === "string" && ["CANDIDATE", "EMPLOYER", "ADMIN"].includes(x.role) &&
+      typeof x.accessToken === "string" && typeof x.refreshToken === "string",
+    ));
+  } catch {
+    return [];
+  }
+}
+
+function publicAccounts(accounts: StoredAccount[]): SavedAccount[] {
+  return accounts.map(({ id, name, email, role }) => ({ id, name, email, role }));
+}
+
+function writeStoredAccounts(accounts: StoredAccount[]) {
+  if (typeof window === "undefined") return;
+  try { window.localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts)); } catch { /* storage can be disabled */ }
+}
 
 export function checkPassword(p: string): PwCheck {
   return { len: p.length >= 6, letter: /\p{L}/u.test(p), digit: /\d/.test(p), symbol: /[^\p{L}\d\s]/u.test(p) };
@@ -22,9 +49,13 @@ const E_BANNED = "Аккаунт бұғатталған|Аккаунт забл�
 
 type Ctx = {
   user: User | null;
+  accounts: SavedAccount[];
   ready: boolean;
   register: (name: string, email: string, pw: string, role: Exclude<Role, "ADMIN">) => Promise<Res>;
   signin: (email: string, pw: string) => Promise<Res>;
+  addAccount: (email: string, pw: string) => Promise<Res>;
+  switchAccount: (id: string) => Promise<Res>;
+  removeSavedAccount: (id: string) => void;
   logout: () => Promise<void>;
   update: (name: string, email: string) => Promise<string | null>;
   changePassword: (oldPw: string, newPw: string) => Promise<string | null>;
@@ -33,9 +64,13 @@ type Ctx = {
 const none = async () => ({ error: null, role: null } as Res);
 const AuthCtx = createContext<Ctx>({
   user: null,
+  accounts: [],
   ready: false,
   register: none,
   signin: none,
+  addAccount: none,
+  switchAccount: none,
+  removeSavedAccount: () => {},
   logout: async () => {},
   update: async () => null,
   changePassword: async () => null,
@@ -44,7 +79,11 @@ const AuthCtx = createContext<Ctx>({
 export const useAuth = () => useContext(AuthCtx);
 
 async function loadProfile(id: string, email: string): Promise<User | null> {
-  const { data, error } = await supabase()
+  return loadProfileWithClient(supabase(), id, email);
+}
+
+async function loadProfileWithClient(client: SupabaseClient, id: string, email: string): Promise<User | null> {
+  const { data, error } = await client
     .from("profiles")
     .select("id, name, email, role, banned")
     .eq("id", id)
@@ -55,7 +94,29 @@ async function loadProfile(id: string, email: string): Promise<User | null> {
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [accounts, setAccounts] = useState<SavedAccount[]>([]);
   const [ready, setReady] = useState(!hasSupabaseConfig);
+
+  const remember = (session: Session, profile: User) => {
+    const entries = readStoredAccounts();
+    const account: StoredAccount = {
+      id: profile.id,
+      name: profile.name,
+      email: profile.email,
+      role: profile.role,
+      accessToken: session.access_token,
+      refreshToken: session.refresh_token,
+    };
+    const next = [account, ...entries.filter((x) => x.id !== profile.id)];
+    writeStoredAccounts(next);
+    setAccounts(publicAccounts(next));
+  };
+
+  const removeSavedAccount = (id: string) => {
+    const next = readStoredAccounts().filter((x) => x.id !== id);
+    writeStoredAccounts(next);
+    setAccounts(publicAccounts(next));
+  };
 
   useEffect(() => {
     let active = true;
@@ -68,11 +129,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       try {
         const p = await loadProfile(session.user.id, session.user.email ?? "");
-        if (active) setUser(p && !p.banned ? p : null);
+        if (active && p && !p.banned) {
+          remember(session, p);
+          setUser(p);
+        } else if (active) setUser(null);
       } catch {
         if (active) setUser(null);
       }
     };
+    if (active) setAccounts(publicAccounts(readStoredAccounts()));
     const timeout = window.setTimeout(() => { if (active) setReady(true); }, 7000);
     const { data: sub } = client.auth.onAuthStateChange((_e, session) => { void sync(session); });
     client.auth.getSession()
@@ -112,8 +177,49 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   return { error: null, role: p.role };
 };
 
+  const addAccount: Ctx["addAccount"] = async (email, pw) => {
+    if (!hasSupabaseConfig) return { error: "Supabase конфигурациясын .env.local файлына енгізіп, серверді қайта іске қосыңыз.", role: null };
+    const client = createTemporaryAuthClient();
+    const { data, error } = await client.auth.signInWithPassword({ email, password: pw });
+    if (error) return { error: error.message, role: null };
+    if (!data.session || !data.user) return { error: E_WRONG, role: null };
+    const profile = await loadProfileWithClient(client, data.user.id, data.user.email ?? email);
+    if (!profile) return { error: "Профиль табылмады", role: null };
+    if (profile.banned) return { error: E_BANNED, role: null };
+    remember(data.session, profile);
+    return { error: null, role: profile.role };
+  };
+
+  const switchAccount: Ctx["switchAccount"] = async (id) => {
+    const target = readStoredAccounts().find((x) => x.id === id);
+    if (!target) return { error: "Бұл аккаунт осы құрылғыда сақталмаған", role: null };
+    const client = supabase();
+    const { data: current } = await client.auth.getSession();
+    if (current.session && user?.id === current.session.user.id) remember(current.session, user);
+    const { data, error } = await client.auth.setSession({
+      access_token: target.accessToken,
+      refresh_token: target.refreshToken,
+    });
+    if (error || !data.session) {
+      removeSavedAccount(id);
+      return { error: error?.message ?? E_WRONG, role: null };
+    }
+    const profile = await loadProfileWithClient(client, data.session.user.id, data.session.user.email ?? target.email);
+    if (!profile || profile.banned) {
+      removeSavedAccount(id);
+      await client.auth.signOut({ scope: "local" });
+      setUser(null);
+      return { error: profile?.banned ? E_BANNED : "Профиль табылмады", role: null };
+    }
+    remember(data.session, profile);
+    setUser(profile);
+    return { error: null, role: profile.role };
+  };
+
   const logout = async () => {
-    await supabase().auth.signOut();
+    await supabase().auth.signOut({ scope: "local" });
+    writeStoredAccounts([]);
+    setAccounts([]);
     setUser(null);
   };
 
@@ -150,7 +256,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthCtx.Provider value={{ user, ready, register, signin, logout, update, changePassword, remove }}>
+    <AuthCtx.Provider value={{ user, accounts, ready, register, signin, addAccount, switchAccount, removeSavedAccount, logout, update, changePassword, remove }}>
       {children}
     </AuthCtx.Provider>
   );
