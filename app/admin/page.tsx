@@ -106,7 +106,6 @@ export default function AdminDashboard() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div><h1 className="text-2xl font-bold text-ink">{t("Әкімші панелі|Панель администратора|Admin overview")}</h1><p className="mt-1 text-sm text-mute">{t("Аккаунттар мен сайт көрсеткіштері|Аккаунты и показатели сайта|Accounts and site activity")}</p></div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/admin/employers" className="btn btn-p">{t("Жұмыс берушілерді растау|Проверка работодателей|Review employers")} · {stats.find((item) => item.label.startsWith("Тексеруді күткен компаниялар"))?.value ?? "—"}</Link>
           <Link href="/admin/profile" className="btn btn-s">{t("Әкімші профилі|Профиль администратора|Admin profile")}</Link>
         </div>
       </header>

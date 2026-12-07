@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import AdminListToolbar from "@/components/AdminListToolbar";
 import AdminLoading from "@/components/AdminLoading";
 import { supabase } from "@/lib/supabase/client";
-import { adminReviewEmployer, setBanned } from "@/lib/admin";
+import { setBanned } from "@/lib/admin";
 import { useI18n } from "@/lib/i18n";
 
 type Employer = {
@@ -23,9 +23,6 @@ export default function AdminEmployers() {
   const [rows, setRows] = useState<Employer[]>([]);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
-  const [references, setReferences] = useState<Record<string, string>>({});
-  const [notes, setNotes] = useState<Record<string, string>>({});
-  const [verificationSchemaReady, setVerificationSchemaReady] = useState(true);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<EmployerFilter>("ALL");
@@ -39,7 +36,6 @@ export default function AdminEmployers() {
       .select("id, name, email, banned, verified, company_name, company_logo, company_about, contact_phone, bin, city, company_industry, company_website, verification_requested_at, verification_reference, verification_notes")
       .eq("role", "EMPLOYER").order("verification_requested_at", { ascending: false, nullsFirst: false });
     if (!error) {
-      setVerificationSchemaReady(true);
       setRows((data ?? []) as Employer[]);
       setLoading(false);
       return;
@@ -51,7 +47,6 @@ export default function AdminEmployers() {
         .select("id, name, email, banned, verified, company_name, company_logo, company_about, contact_phone, bin, city, company_industry, company_website, created_at")
         .eq("role", "EMPLOYER").order("created_at", { ascending: false });
       if (!companyFallback.error) {
-        setVerificationSchemaReady(false);
         setRows((companyFallback.data ?? []).map((row) => ({
           ...row,
           verification_requested_at: null, verification_reference: null, verification_notes: null,
@@ -63,7 +58,6 @@ export default function AdminEmployers() {
         .select("id, name, email, banned, verified, company_name, company_logo, company_about, contact_phone, bin, city, created_at")
         .eq("role", "EMPLOYER").order("created_at", { ascending: false });
       if (!coreCompanyFallback.error) {
-        setVerificationSchemaReady(false);
         setRows((coreCompanyFallback.data ?? []).map((row) => ({
           ...row, company_industry: null, company_website: null,
           verification_requested_at: null, verification_reference: null, verification_notes: null,
@@ -75,7 +69,6 @@ export default function AdminEmployers() {
         .select("id, name, email, banned, created_at")
         .eq("role", "EMPLOYER").order("created_at", { ascending: false });
       if (!fallback.error) {
-        setVerificationSchemaReady(false);
         setRows((fallback.data ?? []).map((row) => ({
           ...row, verified: false, company_name: null, company_logo: null, company_about: null,
           contact_phone: null, bin: null, city: null, company_industry: null, company_website: null,
@@ -102,17 +95,7 @@ export default function AdminEmployers() {
     finally { setBusy(null); }
   }
 
-  function review(e: Employer, approve: boolean) {
-    const proof = references[e.id]?.trim() ?? "";
-    const note = notes[e.id]?.trim() ?? "";
-    if ((approve && proof.length < 5) || (!approve && note.length < 8)) {
-      setErr(t(approve
-        ? "Ресми тексеру дереккөзін енгізіңіз (кемінде 5 таңба).|Укажите источник проверки (не менее 5 символов).|Enter the verification source (at least 5 characters)."
-        : "Бас тарту себебін енгізіңіз (кемінде 8 таңба).|Укажите причину отказа (не менее 8 символов).|Enter a reason for rejection (at least 8 characters)."));
-      return;
-    }
-    void run(e.id, () => adminReviewEmployer(e.id, approve, proof, note));
-  }
+
 
   const filteredRows = rows.filter((e) => {
     const search = query.trim().toLocaleLowerCase();
@@ -156,14 +139,6 @@ export default function AdminEmployers() {
               <p><span className="text-mute">{t("Өтінім күні|Дата заявки|Request date")}:</span> {e.verification_requested_at ? new Date(e.verification_requested_at).toLocaleString() : "—"}</p>
             </div>
             {e.company_about && <p className="whitespace-pre-line text-sm text-mute">{e.company_about}</p>}
-            {e.verification_reference && <p className="text-xs text-mute">{t("Соңғы тексеру дереккөзі|Источник последней проверки|Last review source")}: {e.verification_reference}</p>}
-            {verificationSchemaReady && reviewPending && <section className="grid gap-3 rounded-xl bg-soft/60 p-4">
-              <h2 className="font-semibold">{t("Компанияны ресми дереккөзбен салыстырып тексеріңіз|Сверьте компанию с официальным источником|Check the company against an official source")}</h2>
-              <label className="grid gap-1 text-sm font-semibold">{t("Тексерілген дереккөз немесе сілтеме|Проверенный источник или ссылка|Verified source or reference")}<input className="inp" value={references[e.id] ?? ""} onChange={(ev) => setReferences((v) => ({ ...v, [e.id]: ev.target.value }))} placeholder="https://…" /></label>
-              <label className="grid gap-1 text-sm font-semibold">{t("Ескерту|Заметка|Review note")}<textarea className="inp" rows={2} value={notes[e.id] ?? ""} onChange={(ev) => setNotes((v) => ({ ...v, [e.id]: ev.target.value }))} /></label>
-              <div className="flex flex-wrap gap-2"><button type="button" className="btn btn-p" disabled={busy === e.id || (references[e.id]?.trim().length ?? 0) < 5} onClick={() => review(e, true)}>{t("Растау|Подтвердить|Approve")}</button><button type="button" className="btn btn-s text-red-600" disabled={busy === e.id || (notes[e.id]?.trim().length ?? 0) < 8} onClick={() => review(e, false)}>{t("Бас тарту|Отказать|Reject")}</button></div>
-            </section>}
-            {e.verification_notes && <p className="rounded-lg bg-soft p-3 text-sm">{t("Әкімші ескертпесі|Комментарий администратора|Admin note")}: {e.verification_notes}</p>}
             <footer className="flex flex-wrap gap-2 border-t border-line pt-3">
               <Link href={`/admin/users/${e.id}`} className="btn btn-s">{t("Профильді ашу|Открыть профиль|Open profile")}</Link>
               <button type="button" className="btn btn-s" disabled={busy === e.id} onClick={() => void run(e.id, () => setBanned(e.id, !e.banned))}>{e.banned ? t("Бұғаттан шығару|Разблокировать|Unblock") : t("Бұғаттау|Заблокировать|Block")}</button>

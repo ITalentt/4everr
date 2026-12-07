@@ -43,8 +43,6 @@ export default function AdminUserDetails() {
   const [roleDraft, setRoleDraft] = useState<Exclude<Role, "ADMIN">>("CANDIDATE");
   const [roleSaved, setRoleSaved] = useState(false);
   const [stats, setStats] = useState<Stat[]>([]);
-  const [verificationReference, setVerificationReference] = useState("");
-  const [verificationNotes, setVerificationNotes] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -170,22 +168,12 @@ export default function AdminUserDetails() {
     }
   }
 
-  async function reviewEmployer(approve: boolean) {
+  async function approveEmployer() {
     if (!profile || profile.role !== "EMPLOYER") return;
-    const reference = verificationReference.trim();
-    const notes = verificationNotes.trim();
-    if (approve && reference.length < 5) {
-      setErr(t("Тексерілген ресми дереккөзді енгіз (кемінде 5 таңба).|Укажите проверенный официальный источник (не менее 5 символов).|Enter the verified official source (at least 5 characters)."));
-      return;
-    }
-    if (!approve && notes.length < 8) {
-      setErr(t("Бас тарту себебін енгіз (кемінде 8 таңба).|Укажите причину отказа (не менее 8 символов).|Enter a rejection reason (at least 8 characters)."));
-      return;
-    }
     setBusy(true);
     setErr("");
     try {
-      await adminReviewEmployer(profile.id, approve, reference, notes);
+      await adminReviewEmployer(profile.id, true, "", "");
       await load();
     } catch (e) {
       setErr((e as Error).message);
@@ -250,18 +238,9 @@ export default function AdminUserDetails() {
             {field("companyAbout", "Компания туралы|О компании|About company", { multiline: true })}
           </div>
           {!profile.verified && <p className="text-xs text-mute">{t("Компания атауын немесе БИН-ін өзгерту тексеруді қайта бастайды.|Изменение названия компании или БИН запускает проверку заново.|Changing the company name or BIN requires verification again.")}</p>}
-          {profile.verification_requested_at && !profile.verified && <section className="grid gap-3 rounded-xl bg-soft/60 p-4">
-            <h3 className="font-semibold">{t("Компанияны ресми дереккөз арқылы тексеру|Проверка компании по официальному источнику|Review company using an official source")}</h3>
-            <p className="text-sm text-mute">{t("БСН мен компания атауын ресми дереккөзбен салыстыр. Растау үшін тексерген сілтемені немесе дереккөз атауын енгіз.|Сверьте БИН и название компании с официальным источником. Для подтверждения укажите ссылку или название источника.|Compare the BIN and company name with an official source. Enter the source or URL used for verification.")}</p>
-            <label className="grid gap-1 text-sm font-semibold">{t("Тексерілген дереккөз|Проверенный источник|Verified source")}<input className="inp" value={verificationReference} onChange={(event) => setVerificationReference(event.target.value)} placeholder="https://…" /></label>
-            <label className="grid gap-1 text-sm font-semibold">{t("Ескерту немесе бас тарту себебі|Заметка или причина отказа|Review note or rejection reason")}<textarea className="inp" rows={2} value={verificationNotes} onChange={(event) => setVerificationNotes(event.target.value)} /></label>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" className="btn btn-p" disabled={busy || verificationReference.trim().length < 5} onClick={() => void reviewEmployer(true)}>{t("Растау|Подтвердить|Approve")}</button>
-              <button type="button" className="btn btn-s text-red-600" disabled={busy || verificationNotes.trim().length < 8} onClick={() => void reviewEmployer(false)}>{t("Бас тарту|Отказать|Reject")}</button>
-            </div>
-          </section>}
-          {profile.verification_reference && <p className="text-xs text-mute">{t("Соңғы тексеру дереккөзі|Источник последней проверки|Last verification source")}: {profile.verification_reference}</p>}
-          {profile.verification_notes && <p className="rounded-lg bg-soft p-3 text-sm">{t("Тексеру ескертпесі|Комментарий проверки|Review note")}: {profile.verification_notes}</p>}
+          {!profile.verified && <div className="flex justify-end">
+            <button type="button" className="btn btn-p" disabled={busy} onClick={() => void approveEmployer()}>{t("Растау|Подтвердить|Approve")}</button>
+          </div>}
         </>}
         {profile.archived_at && <div className="rounded-xl bg-soft p-3 text-sm"><b>{t("Мұрағаттау себебі|Причина архивации|Archive reason")}:</b> {profile.archive_reason || "—"}<span className="block mt-1 text-xs text-mute">{new Date(profile.archived_at).toLocaleString()}</span></div>}
         {err && <p role="alert" className="rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-500">{err}</p>}
