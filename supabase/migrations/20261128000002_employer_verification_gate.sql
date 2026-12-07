@@ -193,7 +193,7 @@ end; $$;
 create or replace function public.vacancies_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
-  current_role text;
+  profile_role text;
   current_verified boolean;
   current_banned boolean;
 begin
@@ -202,9 +202,9 @@ begin
   end if;
   if auth.uid() is null then raise exception 'Authentication required'; end if;
 
-  select role::text, verified, banned into current_role, current_verified, current_banned
+  select role::text, verified, banned into profile_role, current_verified, current_banned
   from public.profiles where id = auth.uid();
-  if not found or current_role <> 'EMPLOYER' then raise exception 'Employers only'; end if;
+  if not found or profile_role <> 'EMPLOYER' then raise exception 'Employers only'; end if;
   if coalesce(current_banned, false) then raise exception 'Account is blocked'; end if;
   if not coalesce(current_verified, false) then raise exception 'Company verification is required before posting a vacancy'; end if;
 
