@@ -10,8 +10,8 @@ export function toast(title: string, msg: string) {
   setTimeout(() => { d.classList.add("out"); setTimeout(() => d.remove(), 400); }, 3200);
 }
 
-export function burst(el: HTMLElement) {
-  if (reduced()) return;
+export function burst(el: HTMLElement | null | undefined) {
+  if (!el?.isConnected || reduced()) return;
   const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   const cols = ["#3FCDB8", "#F2A33A", "#6C8CFF", "#FF7A90", "#8CF5E1"];
   for (let i = 0; i < 34; i++) {

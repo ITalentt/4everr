@@ -141,6 +141,7 @@ export default function JobDetailPage() {
   const applied = apps.find((a) => a.job_id === id);
 
   async function apply(ev: React.MouseEvent<HTMLButtonElement>) {
+    const button = ev.currentTarget;
     if (!job || !user || busy) return;
     if (cover.trim().length < 10) {
       setCe("Кемінде 10 таңба жазыңыз|Минимум 10 символов|At least 10 characters");
@@ -152,7 +153,7 @@ export default function JobDetailPage() {
       await applyToJob({ id: job.id }, resumeId, cover.trim());
       setCover("");
       setCe("");
-      burst(ev.currentTarget);
+      burst(button);
       toast(
         t("Өтініш жіберілді|Отклик отправлен|Application sent"),
         t("Жұмыс беруші оны өтінімдер бөлімінде көреді|Работодатель увидит его в заявках|The employer will see it in Applications"),
