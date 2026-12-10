@@ -15,10 +15,6 @@ export type ProfileDetails = {
   name: string;
   phone: string;
   city: string;
-  companyName: string;
-  companyAbout: string;
-  contactPhone: string;
-  bin: string;
 };
 
 export async function updateProfileDetails(id: string, profile: ProfileDetails) {
@@ -27,10 +23,6 @@ export async function updateProfileDetails(id: string, profile: ProfileDetails) 
     p_name: profile.name.trim(),
     p_phone: profile.phone.trim(),
     p_city: profile.city.trim(),
-    p_company_name: profile.companyName.trim(),
-    p_company_about: profile.companyAbout.trim(),
-    p_contact_phone: profile.contactPhone.trim(),
-    p_bin: profile.bin.trim(),
   });
   if (error) throw error;
 }

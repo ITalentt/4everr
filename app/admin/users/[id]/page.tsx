@@ -21,6 +21,10 @@ type Profile = ProfileDetails & {
   archived_at: string | null;
   archive_reason: string | null;
   created_at: string;
+  companyName: string;
+  companyAbout: string;
+  contactPhone: string;
+  bin: string;
 };
 type Stat = { label: string; value: number };
 
@@ -108,15 +112,7 @@ export default function AdminUserDetails() {
           ? ["Резюме|Резюме|Resumes", "Жіберілген өтінім|Отправленные заявки|Applications sent", "Жаңа өтінім|Новые заявки|New applications"]
           : ["Әкімші әрекеті|Действия администратора|Admin actions"];
       setStats(values.map((value, index) => ({ label: labels[index], value: value.count ?? 0 })));
-      setDraft({
-        name: row.name ?? "",
-        phone: row.phone ?? "",
-        city: row.city ?? "",
-        companyName: row.companyName,
-        companyAbout: row.companyAbout,
-        contactPhone: row.contactPhone,
-        bin: row.bin,
-      });
+      setDraft({ name: row.name ?? "", phone: row.phone ?? "", city: row.city ?? "" });
     }
     setLoading(false);
   }, [id, t]);
@@ -131,10 +127,6 @@ export default function AdminUserDetails() {
   async function save() {
     if (!profile || !draft || draft.name.trim().length < 2) {
       setErr(t("Аты кемінде 2 таңба болуы керек.|Имя должно содержать не менее 2 символов.|Name must contain at least 2 characters."));
-      return;
-    }
-    if (profile.role === "EMPLOYER" && draft.bin.trim() && !/^\d{12}$/.test(draft.bin.trim())) {
-      setErr(t("БИН 12 саннан тұруы керек.|БИН должен состоять из 12 цифр.|BIN must contain 12 digits."));
       return;
     }
     setBusy(true);
@@ -173,7 +165,7 @@ export default function AdminUserDetails() {
     setBusy(true);
     setErr("");
     try {
-      await adminReviewEmployer(profile.id, true, "", "");
+      await adminReviewEmployer(profile.id, true, "Manual admin review", "");
       await load();
     } catch (e) {
       setErr((e as Error).message);
@@ -185,12 +177,10 @@ export default function AdminUserDetails() {
   if (loading) return <AdminLoading />;
   if (!profile || !draft) return <div className="grid gap-3"><p role="alert" className="text-red-500">{err}</p><Link className="btn btn-s w-fit" href="/admin/users">{t("Тізімге оралу|К списку|Back to list")}</Link></div>;
 
-  const field = (key: keyof ProfileDetails, label: string, props: { multiline?: boolean } = {}) => (
+  const field = (key: keyof ProfileDetails, label: string) => (
     <label className="grid gap-1 text-sm font-semibold" key={key}>
       {t(label)}
-      {props.multiline
-        ? <textarea className="inp" rows={4} value={draft[key]} onChange={(e) => set(key, e.target.value)} />
-        : <input className="inp" value={draft[key]} onChange={(e) => set(key, e.target.value)} />}
+      <input className="inp" value={draft[key]} onChange={(e) => set(key, e.target.value)} />
     </label>
   );
 
@@ -226,16 +216,20 @@ export default function AdminUserDetails() {
           </div>
           {field("name", "Аты-жөні|Имя и фамилия|Full name")}
           {field("phone", "Телефон|Телефон|Phone")}
-          {field("city", "Қала|Город|City")}
+          {profile.role === "EMPLOYER"
+            ? <div className="grid gap-1 text-sm"><span className="font-semibold">{t("Қала|Город|City (read only)")}</span><input className="inp opacity-70" value={profile.city} readOnly /></div>
+            : field("city", "Қала|Город|City")}
         </div>
         {profile.role === "EMPLOYER" && <>
           <hr className="border-line" />
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold">{t("Компания ақпараты|Данные компании|Company details")}</h2><span className={`chip ${profile.verified ? "c-ok" : profile.verification_requested_at ? "c-w" : "c-b"}`}>{profile.verified ? t("Расталған|Подтверждена|Verified") : profile.verification_requested_at ? t("Тексерілуде|На проверке|Under review") : t("Расталмаған|Не подтверждена|Unverified")}</span></div>
           <div className="grid gap-4 sm:grid-cols-2">
-            {field("companyName", "Компания атауы|Название компании|Company name")}
-            {field("bin", "БИН|БИН|Business ID (BIN)")}
-            {field("contactPhone", "Компания телефоны|Телефон компании|Company phone")}
-            {field("companyAbout", "Компания туралы|О компании|About company", { multiline: true })}
+            {([
+              ["companyName", "Компания атауы|Название компании|Company name"],
+              ["bin", "БСН|БИН|Business ID (BIN)"],
+              ["contactPhone", "Компания телефоны|Телефон компании|Company phone"],
+              ["companyAbout", "Компания туралы|О компании|About company"],
+            ] as const).map(([key, label]) => <div key={key} className="grid gap-1 text-sm"><span className="font-semibold">{t(label)}</span><div className="inp min-h-11 opacity-70">{profile[key] || "—"}</div></div>)}
           </div>
           {!profile.verified && <p className="text-xs text-mute">{t("Компания атауын немесе БИН-ін өзгерту тексеруді қайта бастайды.|Изменение названия компании или БИН запускает проверку заново.|Changing the company name or BIN requires verification again.")}</p>}
           {!profile.verified && <div className="flex justify-end">
