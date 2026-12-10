@@ -66,7 +66,7 @@ The SQL files in supabase/migrations are incremental migrations for the existing
 
 Before changing a database with real users, make a backup. Review and apply every migration in filename order in the Supabase SQL Editor, or use the Supabase CLI after linking the intended project and reviewing the pending migration plan. Do not paste migrations into an unrelated project.
 
-The migrations cover admin permissions and audit logs, employer verification, vacancy moderation, resume/application integrity, application access policies, auth/profile synchronization, and IT opportunities. After applying migrations, verify the project schema and policies in Supabase. Existing projects may contain hand-created triggers or tables not represented in this repository.
+The migrations cover admin permissions and audit logs, employer verification, vacancy moderation, resume/application integrity, application access policies, auth/profile synchronization, and IT opportunities. The December 11 migrations add employer application details and restrict company identity/BIN changes to the owning employer account. Apply migrations in filename order, then verify the project schema and policies in Supabase. Existing projects may contain hand-created triggers or tables not represented in this repository.
 
 ### Authentication URLs
 
