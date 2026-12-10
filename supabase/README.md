@@ -17,8 +17,11 @@ Before applying schema changes to a database with real accounts, make a backup. 
 - Candidate and employer application policies and status changes
 - Auth-to-profile synchronization
 - IT opportunities and employer application detail access
+- Employer-only company profile and BIN updates; administrators can review verification without editing company identity fields
 
 The latest employer application migration adds a SECURITY DEFINER RPC that returns only applications belonging to the signed-in employer, plus the related candidate profile and attached resume fields. It avoids giving employers general read access to public.profiles.
+
+The December 11 employer profile migration also replaces the old admin profile-edit RPC, blocks authenticated non-owners from changing employer company fields, and allows optional company profile fields to be left blank. Employers still need a valid 12-digit BIN when they request company verification.
 
 ## Not currently defined here
 
