@@ -11,7 +11,7 @@ returns table (
   created_at timestamptz,
   name text,
   email text,
-  position text,
+  "position" text,
   city text,
   phone text,
   about text,
