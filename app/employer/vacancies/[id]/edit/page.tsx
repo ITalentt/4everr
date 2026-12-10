@@ -47,8 +47,8 @@ export default function EditVacancyPage() {
 
   async function submit() {
     if (!user || !job || !draft) return;
-    if (draft.title.trim().length < 3 || draft.description.trim().length < 30 || !draft.city.trim()) {
-      setError(t("Атауын, қаласын және кемінде 30 таңбалы сипаттаманы толтырыңыз.|Заполните название, город и описание от 30 символов.|Enter a title, city and a description of at least 30 characters."));
+    if (draft.title.trim().length < 3 || !draft.city.trim() || !draft.description.trim()) {
+      setError(t("Атауын, қаласын және сипаттамасын толтырыңыз.|Заполните название, город и описание.|Enter a title, city, and description."));
       return;
     }
     setBusy(true); setError("");

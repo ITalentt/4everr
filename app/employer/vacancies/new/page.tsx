@@ -39,7 +39,7 @@ export default function NewVacancyPage() {
 
   function check(s: number): string {
     if (s === 0 && (f.title.trim().length < 3 || !f.city.trim())) return "Атауы мен қаланы толтырыңыз|Заполните название и город|Fill in the title and city";
-    if (s === 1 && (!f.skills.length || f.desc.trim().length < 30 || !f.reqs.trim())) return "Дағды, сипаттама (30+ таңба) және талаптарды толтырыңыз|Укажите навыки, описание (30+ символов) и требования|Add skills, a description (30+ chars) and requirements";
+    if (s === 1 && !f.desc.trim()) return "Сипаттаманы толтырыңыз|Заполните описание|Enter a description";
     if (s === 2 && f.from && f.to && Number(f.to) < Number(f.from)) return "Жалақы «дейін» «бастаптан» кем болмауы керек|«До» не может быть меньше «от»|“To” cannot be below “from”";
     return "";
   }
@@ -106,11 +106,11 @@ export default function NewVacancyPage() {
         </>}
         {step === 1 && <>
           <div>{L("Тәжірибе|Опыт|Experience")}{sel("experience", EXP)}</div>
-          <div>{L("Негізгі дағдылар *|Ключевые навыки *|Key skills *")}
+          <div>{L("Негізгі дағдылар|Ключевые навыки|Key skills")}
             <div className="mt-1 flex gap-2"><input className="inp" value={skill} onChange={(e) => setSkill(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addSkill(); } }} /><button type="button" className="btn btn-s" aria-label={t("Дағды қосу|Добавить навык|Add skill")} onClick={addSkill}><FiPlus /></button></div>
             <div className="mt-2 flex flex-wrap gap-2">{f.skills.map((s) => <span key={s} className="chip c-ok inline-flex items-center gap-1">{s}<button type="button" aria-label={t("Дағдыны өшіру|Удалить навык|Remove skill")} onClick={() => set("skills", f.skills.filter((x) => x !== s))}><FiX /></button></span>)}</div></div>
           <div>{L("Сипаттама *|Описание *|Description *")}<textarea rows={4} className="inp mt-1" value={f.desc} onChange={(e) => set("desc", e.target.value)} /></div>
-          <div>{L("Талаптар (әр жолға біреуден) *|Требования (по одному в строке) *|Requirements (one per line) *")}<textarea rows={3} className="inp mt-1" value={f.reqs} onChange={(e) => set("reqs", e.target.value)} /></div>
+          <div>{L("Талаптар (әр жолға біреуден)|Требования (по одному в строке)|Requirements (one per line)")}<textarea rows={3} className="inp mt-1" value={f.reqs} onChange={(e) => set("reqs", e.target.value)} /></div>
         </>}
         {step === 2 && <>
           <div className="grid gap-4 sm:grid-cols-2"><div>{L("Жұмыс түрі|Тип занятости|Employment")}{sel("employment", EMP)}</div><div>{L("График|График|Schedule")}{sel("format", FMT)}</div></div>

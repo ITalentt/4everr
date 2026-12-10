@@ -52,8 +52,8 @@ export default function CompanyProfilePage() {
 
   async function save() {
     if (!user) return;
-    if (draft.name.trim().length < 2 || draft.industry.trim().length < 2 || draft.city.trim().length < 2) {
-      setErr(t("Компания атауын, саласын және қаласын толтырыңыз.|Укажите название компании, сферу и город.|Enter the company name, industry, and city."));
+    if (draft.name.trim().length < 2) {
+      setErr(t("Компанияның ресми атауын толтырыңыз.|Укажите официальное название компании.|Enter the registered company name."));
       return;
     }
     if (draft.bin.trim() && !/^\d{12}$/.test(draft.bin.replace(/\D/g, ""))) {
