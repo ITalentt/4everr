@@ -30,16 +30,6 @@ export default function AdminVacancies() {
   const [loading, setLoading] = useState(true);
   const { t } = useI18n();
   const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-
-  async function moderate(id: string, moderation: V["moderation"]) {
-    const { error } = await supabase().rpc("admin_set_vacancy_moderation", {
-      target: id,
-      new_moderation: moderation,
-      new_expires: null,
-    });
-    if (error) throw error;
-  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -61,26 +51,13 @@ export default function AdminVacancies() {
 
   useEffect(() => { load(); }, [load]);
 
-  async function run(id: string, moderation: V["moderation"]) {
-    setErr(null);
-    setBusy(id);
-    try {
-      await moderate(id, moderation);
-      await load();
-    } catch (e) {
-      setErr((e as Error).message);
-    } finally {
-      setBusy(null);
-    }
-  }
-
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-ink">{t("Вакансиялар|Вакансии|Vacancies")} ({rows.length})</h1>
       </div>
 
-      <p className="text-sm text-mute">{t("Вакансия мазмұнын өзгертуге болмайды. Әкімші тек мақұлдайды немесе қабылдамайды.|Содержание вакансии нельзя редактировать. Администратор может только одобрить или отклонить её.|Vacancy content is read-only. Admins may only approve or reject a vacancy.")}</p>
+      <p className="text-sm text-mute">{t("Бұл бет тек көруге арналған. Вакансия деректері мен күйлері өзгертілмейді.|Эта страница доступна только для просмотра. Данные и статусы вакансий нельзя менять.|This page is view-only. Vacancy data and statuses cannot be changed here.")}</p>
       <AdminListToolbar search={query} onSearch={setQuery} placeholder="Вакансия, компания немесе қала|Вакансия, компания или город|Search vacancy, company or city" sort={sort} onSort={(value) => setSort(value as Sort)} sortOptions={[{ value: "newest", label: "Жаңадан ескіге|Сначала новые|Newest first" }, { value: "oldest", label: "Ескіден жаңаға|Сначала старые|Oldest first" }, { value: "title", label: "Атауы бойынша|По названию|By title" }, { value: "views", label: "Көп қаралғаны|По просмотрам|Most viewed" }]} filters={<select className="inp min-w-0" value={filter} onChange={(e) => setFilter(e.target.value as Filter)} aria-label={t("Күй бойынша сүзу|Фильтр по статусу|Filter by status")}><option value="ALL">{t("Барлығы|Все|All")}</option><option value="ACTIVE">{t("Белсенді|Активные|Active")}</option><option value="PAUSED">{t("Тоқтатылған|Приостановленные|Paused")}</option></select>} />
 
       {err && <p className="rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-500">{err}</p>}
@@ -119,10 +96,6 @@ export default function AdminVacancies() {
                       {r.moderation === "APPROVED" ? t("Рұқсат етілген|Одобрена|Approved") : r.moderation === "PENDING" ? t("Тексеруде|На проверке|Pending") : t("Қабылданбады|Отклонена|Rejected")} · <FiEye className="inline" aria-hidden="true" /> {r.views}
                     </span>
                     <span className="text-xs text-mute">{t("Жарамдылық мерзімі|Срок действия|Valid until")}: {r.expires_at ? new Date(r.expires_at).toLocaleDateString() : "—"}</span>
-                    <div className="flex flex-wrap gap-2">
-                      <button type="button" disabled={busy === r.id || r.moderation === "APPROVED"} onClick={() => void run(r.id, "APPROVED")} className="rounded-lg bg-brand px-3 py-1 text-white disabled:opacity-40">{t("Мақұлдау|Одобрить|Approve")}</button>
-                      <button type="button" disabled={busy === r.id || r.moderation === "REJECTED"} onClick={() => void run(r.id, "REJECTED")} className="rounded-lg border border-line px-3 py-1 text-ink hover:bg-soft disabled:opacity-40">{t("Қабылдамау|Отклонить|Reject")}</button>
-                    </div>
                   </div>
                 </td>
               </tr>
