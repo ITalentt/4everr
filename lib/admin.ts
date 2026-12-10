@@ -60,20 +60,10 @@ export async function setBanned(id: string, banned: boolean) {
   if (error) throw error;
 }
 
-export async function setAppStatus(id: string, status: AppStatus) {
-  const { error } = await supabase().rpc("admin_set_app_status", { target: id, new_status: status });
-  if (error) throw error;
-}
-
 export async function getStats() {
   const { data, error } = await supabase().rpc("admin_stats");
   if (error) throw error;
   return data as Record<string, number>;
-}
-
-export async function deleteApplication(id: string) {
-  const { error } = await supabase().rpc("admin_delete_application", { target: id });
-  if (error) throw error;
 }
 
 /** Sets a user password through the authenticated server route. */
