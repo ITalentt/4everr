@@ -28,9 +28,14 @@ export default function UserMenu() {
 
   if (!user) return null;
   const emp = user.role === "EMPLOYER";
-  const items = emp
-    ? [{ href: "/account", label: "Аккаунт баптаулары|Настройки аккаунта|Account settings" }, { href: "/employer/profile", label: "Компания профилі|Профиль компании|Company profile" }]
-    : [{ href: "/account", label: "Аккаунт баптаулары|Настройки аккаунта|Account settings" }, { href: "/resume", label: "Резюмені өңдеу|Редактировать резюме|Edit resume" }];
+  const items = user.role === "ADMIN"
+    ? [
+        { href: "/admin/profile", label: "Әкімші профилі|Профиль администратора|Admin profile" },
+        { href: "/admin/settings", label: "Баптаулар|Настройки|Settings" },
+      ]
+    : emp
+      ? [{ href: "/account", label: "Аккаунт баптаулары|Настройки аккаунта|Account settings" }, { href: "/employer/profile", label: "Компания профилі|Профиль компании|Company profile" }]
+      : [{ href: "/account", label: "Аккаунт баптаулары|Настройки аккаунта|Account settings" }, { href: "/resume", label: "Резюмені өңдеу|Редактировать резюме|Edit resume" }];
   async function out() { await logout(); setOpen(false); router.push("/start"); }
 
   async function addSavedAccount(e: React.FormEvent) {
