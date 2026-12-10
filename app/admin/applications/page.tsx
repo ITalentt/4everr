@@ -1,7 +1,7 @@
 "use client";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
-import { deleteApplication, setAppStatus, type AppStatus } from "@/lib/admin";
+import type { AppStatus } from "@/lib/admin";
 import { useI18n } from "@/lib/i18n";
 import AdminListToolbar from "@/components/AdminListToolbar";
 import AdminLoading from "@/components/AdminLoading";
@@ -33,7 +33,6 @@ export default function AdminApplications() {
   const { t, lang } = useI18n();
   const [rows, setRows] = useState<Row[]>([]);
   const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [openId, setOpenId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -98,32 +97,6 @@ export default function AdminApplications() {
 
   useEffect(() => { load(); }, [load]);
 
-  async function remove(id: string) {
-    setErr(null);
-    setBusy(id);
-    try {
-      await deleteApplication(id);
-      await load();
-    } catch (e) {
-      setErr((e as Error).message);
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function change(id: string, status: AppStatus) {
-    setErr(null);
-    setBusy(id);
-    try {
-      await setAppStatus(id, status);
-      await load();
-    } catch (e) {
-      setErr((e as Error).message);
-    } finally {
-      setBusy(null);
-    }
-  }
-
   const dateLocale = lang === "kk" ? "kk-KZ" : lang === "ru" ? "ru-RU" : "en-US";
 
   return (
@@ -166,16 +139,7 @@ export default function AdminApplications() {
                   </td>
                   <td className="px-4 py-3 text-mute">{new Date(r.created_at).toLocaleDateString(dateLocale)}</td>
                   <td className="px-4 py-3">
-                    <select
-                      value={r.status}
-                      disabled={busy === r.id}
-                      onChange={(e) => change(r.id, e.target.value as AppStatus)}
-                      className="rounded-lg border border-line bg-bg px-2 py-1 text-ink"
-                    >
-                      {STATUSES.map((s) => (
-                        <option key={s.v} value={s.v}>{t(s.label)}</option>
-                      ))}
-                    </select>
+                    <span className="chip c-i">{t(STATUSES.find((status) => status.v === r.status)?.label ?? STATUSES[0].label)}</span>
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex gap-2">
@@ -184,13 +148,6 @@ export default function AdminApplications() {
                         className="rounded-lg border border-line px-3 py-1 text-ink hover:bg-soft"
                       >
                         {openId === r.id ? t("Жасыру|Скрыть|Hide") : t("Хат|Письмо|Letter")}
-                      </button>
-                      <button
-                        disabled={busy === r.id}
-                        onClick={() => { if (confirm(t("Өтінімді өшіресіз бе?|Удалить заявку?|Delete this application?"))) remove(r.id); }}
-                        className="rounded-lg bg-red-500/10 px-3 py-1 text-red-500 disabled:opacity-40"
-                      >
-                        {t("Өшіру|Удалить|Delete")}
                       </button>
                     </div>
                   </td>
