@@ -1,10 +1,14 @@
 "use client";
+import { Suspense } from "react";
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n";
 
 type Row = {
   id: string;
+  vacancy_id: string | null;
   job_title: string;
   company: string;
   status: string;
@@ -37,43 +41,52 @@ function skillsText(s: unknown) {
   return JSON.stringify(s);
 }
 
-export default function EmployerApplications() {
+function EmployerApplicationsContent() {
   const { t, lang } = useI18n();
+  const searchParams = useSearchParams();
+  const vacancyId = searchParams.get("vacancyId");
   const [rows, setRows] = useState<Row[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase()
-      .from("applications")
-      .select("id, job_title, company, status, letter, created_at, name, email, position, city, phone, about, education, skills, photo, cover")
-      .order("created_at", { ascending: false });
+    const { data, error } = await supabase().rpc("employer_list_applications", {
+      target_vacancy: vacancyId,
+    });
     if (error) setErr(error.message);
     else setRows((data ?? []) as Row[]);
-  }, []);
+  }, [vacancyId]);
 
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
   async function changeStatus(id: string, status: string) {
     setBusy(id);
     setErr(null);
-    const { error } = await supabase().rpc("employer_set_application_status", {
-      target: id,
-      new_status: status,
-    });
-    if (error) setErr(error.message);
-    await load();
-    setBusy(null);
+    try {
+      const { error } = await supabase().rpc("employer_set_application_status", {
+        target: id,
+        new_status: status,
+      });
+      if (error) setErr(error.message);
+      await load();
+    } catch (currentError) {
+      setErr(currentError instanceof Error ? currentError.message : String(currentError));
+    } finally {
+      setBusy(null);
+    }
   }
+
+  const visibleRows = rows;
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold text-ink">{t("Өтінімдер|Заявки|Applications")} ({rows.length})</h1>
+      <h1 className="text-2xl font-bold text-ink">{t("Өтінімдер|Заявки|Applications")} ({visibleRows.length})</h1>
+      {vacancyId && <Link className="text-sm text-brand underline" href="/employer/applications">{t("Барлық өтінімдер|Все заявки|All applications")}</Link>}
       {err && <p className="rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-500">{err}</p>}
 
       <div className="grid gap-3">
-        {rows.map((r) => (
+        {visibleRows.map((r) => (
           <div key={r.id} className="rounded-2xl border border-line bg-sf p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
@@ -129,8 +142,12 @@ export default function EmployerApplications() {
             )}
           </div>
         ))}
-        {rows.length === 0 && !err && <p className="py-8 text-center text-mute">{t("Өтінім жоқ.|Заявок пока нет.|No applications yet.")}</p>}
+        {visibleRows.length === 0 && !err && <p className="py-8 text-center text-mute">{t("Өтінім жоқ.|Заявок пока нет.|No applications yet.")}</p>}
       </div>
     </div>
   );
+}
+
+export default function EmployerApplications() {
+  return <Suspense fallback={<p className="text-mute">Өтінімдер жүктелуде...</p>}><EmployerApplicationsContent /></Suspense>;
 }

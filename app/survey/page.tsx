@@ -6,10 +6,14 @@ import { useLocal } from "@/lib/store";
 import Silhouette from "@/components/Silhouette";
 import { surveys as defaultSurveys, type Survey } from "@/lib/quizdata";
 import { loadAssessmentCatalog } from "@/lib/assessments";
+import { useAuth } from "@/lib/auth";
+import { DATA_KEYS } from "@/lib/sections";
 
 export default function SurveyPage() {
   const { t } = useI18n();
-  const [surveyResults, saveSurvey] = useLocal<Record<string, number[]>>("4everr:surveys", {});
+  const { user } = useAuth();
+  const surveyKey = DATA_KEYS.surveys(user?.email ?? "guest");
+  const [surveyResults, saveSurvey] = useLocal<Record<string, number[]>>(surveyKey, {});
   const [surveys, setSurveys] = useState(defaultSurveys);
   const [catalogError, setCatalogError] = useState("");
   const [sid, setSid] = useState<string | null>(null);

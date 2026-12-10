@@ -1,18 +1,36 @@
-# Supabase setup
+# Supabase database setup
 
-Apply the SQL migrations in `migrations/` to the Supabase project connected to this app, in filename order. Keep a database backup before applying schema changes to a database that already contains user records.
+This folder contains incremental SQL migrations for the existing ITalent Supabase database.
 
-Paste each migration into the Supabase SQL Editor in filename order. If the Supabase CLI is configured for this project, use `supabase db push` after reviewing the migration list. The migrations add admin editing and audit features, employer identity review and vacancy moderation, and compatible multi-resume/application storage while preserving existing records. The new user archive flow is reversible; it does not hard-delete a profile.
+## Important
 
-Employer identity verification requires an admin to enter an official verification source before approval. Each vacancy is separately moderated. Resume records are capped at five active resumes per candidate, can be archived, and can be selected individually when applying.
+These migrations are not a complete schema bootstrap for a brand-new Supabase project. Earlier project setup already needs the base tables used by the app, especially public.profiles, public.vacancies, public.applications, and public.resumes. The repository currently does not include a clean-install baseline for those tables.
 
-The migrations `20261128000004_auth_profile_sync.sql` and `20261128000005_admin_profile_visibility.sql` synchronize existing and newly registered Supabase Auth accounts into `public.profiles`, and grant the site admin read access to that directory through RLS. `20261128000006_admin_role_management.sql` adds audited admin-only candidate/employer role changes; admin roles cannot be assigned through this feature, and an employer must pass verification again after a role change. `20261128000007_admin_vacancies_read_only.sql` prevents admins from editing, pausing, or deleting vacancies while leaving approval/rejection moderation available. Apply the migrations in order from the Supabase Dashboard's SQL Editor (or with the configured Supabase CLI). The sync only inserts missing profile rows; it does not overwrite existing profiles or delete Auth users. New registrations will not appear in the admin directory until these migrations have been applied successfully. Never put a Supabase `service_role` key in browser or `NEXT_PUBLIC_*` environment variables.
+Before applying schema changes to a database with real accounts, make a backup. Check that the Supabase project is the intended one, then apply every file under migrations in lexicographic filename order using the SQL Editor or a linked Supabase CLI project. Inspect the SQL and resulting RLS policies before using the app.
 
-## Password recovery
+## Covered by repository migrations
 
-In the Supabase Dashboard, set the project Site URL and add the application callback to Authentication → URL Configuration → Redirect URLs:
+- Admin directory access, profile management, audit log, and moderation
+- Employer verification request and approval workflow
+- Vacancy creation guards and moderation
+- Resume ownership, archive, primary selection, and application integrity
+- Candidate and employer application policies and status changes
+- Auth-to-profile synchronization
+- IT opportunities and employer application detail access
 
-- https://your-domain.example/auth/callback
-- http://localhost:3000/auth/callback for local development
+The latest employer application migration adds a SECURITY DEFINER RPC that returns only applications belonging to the signed-in employer, plus the related candidate profile and attached resume fields. It avoids giving employers general read access to public.profiles.
 
-The app sends reset emails through /auth/callback, exchanges the one-time code for a session, and opens /reset-password. Supabase only redirects to URLs allowed by this list.
+## Not currently defined here
+
+Some live Supabase projects may have manually created notification tables and triggers. This repository does not currently include a migration defining the notifications table or its application notification trigger. Confirm the table columns, user-scoped SELECT/UPDATE RLS, Realtime publication, and application INSERT trigger in the actual Supabase project. Links for new-application notifications should open /employer/applications (optionally with a vacancyId filter).
+
+## Auth redirects
+
+In Supabase Authentication → URL Configuration, allow:
+
+- http://localhost:3000/auth/callback
+- https://YOUR_DOMAIN/auth/callback
+
+Set the production Site URL to the deployed site. Use the real domain in place of the example.
+
+Never expose a service-role key in browser code, a NEXT_PUBLIC variable, or a committed file. The app only needs the project URL and public publishable/anon key in its local environment.

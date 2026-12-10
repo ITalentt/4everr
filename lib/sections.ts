@@ -17,6 +17,8 @@ export const sectionHref = (s: SectionSlug) => `/profile/${s}`;
 // Деректер кілттері: жобада басқаша болса, тек осы жерді түзетіңіз
 export const DATA_KEYS = {
   results: (email: string) => `4everr:results:${email.trim().toLowerCase() || "guest"}`,
+  surveys: (email: string) => `4everr:surveys:${email.trim().toLowerCase() || "guest"}`,
+  daily: (email: string) => `4everr:daily:${email.trim().toLowerCase() || "guest"}`,
   saved: (email: string) => `4everr:saved:${email}`,
 };
 
