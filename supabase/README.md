@@ -18,10 +18,13 @@ Before applying schema changes to a database with real accounts, make a backup. 
 - Auth-to-profile synchronization
 - IT opportunities and employer application detail access
 - Employer-only company profile and BIN updates; administrators can review verification without editing company identity fields
+- Read-only administrator access to vacancy and application status data
 
 The latest employer application migration adds a SECURITY DEFINER RPC that returns only applications belonging to the signed-in employer, plus the related candidate profile and attached resume fields. It avoids giving employers general read access to public.profiles.
 
 The December 11 employer profile migration also replaces the old admin profile-edit RPC, blocks authenticated non-owners from changing employer company fields, and allows optional company profile fields to be left blank. Employers still need a valid 12-digit BIN when they request company verification.
+
+The December 11 admin read-only migration removes administrator access to vacancy moderation and application status/deletion RPCs, revokes direct application update/delete privileges, and protects applications from administrator writes. Administrators can still view vacancy and application details. Employers continue to manage their own vacancies and application statuses through the existing employer policies and RPCs. Apply `20261211000003_admin_vacancies_applications_read_only.sql` to the Supabase project before relying on these database-level restrictions.
 
 ## Not currently defined here
 
