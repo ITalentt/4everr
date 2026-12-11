@@ -1,91 +1,318 @@
 # ITalent
 
-ITalent is a Kazakh, Russian, and English career platform for IT candidates and employers. It combines IT career guidance and assessments with a moderated vacancy board and candidate applications.
+ITalent — Қазақстандағы IT саласына қызығатын кандидаттар мен жұмыс берушілерге арналған көптілді мансап платформасы. Жоба вакансия іздеуді, өтінім беруді, түйіндеме жүргізуді, білім мен дағдыны бағалауды және жұмыс берушілердің компания профилін тексеруді бір жүйеге жинайды.
 
-## Technology
+Интерфейс қазақ, орыс және ағылшын тілдерін қолдайды. Жарық және қараңғы режим бар. Қолжетімді бөлімдер пайдаланушының рөліне қарай өзгереді: кандидат, жұмыс беруші немесе әкімші.
 
-- Next.js 16 App Router, React 19, TypeScript
-- Tailwind CSS 4
-- Supabase Auth and PostgreSQL, accessed through Supabase JS
+## Мазмұны
 
-PostgreSQL is the shared source of truth for accounts, company profiles, vacancies, applications, and resumes. A few learning progress and preference features still use browser storage; those values are local to that browser and do not automatically sync between devices.
+- [Жобаның мүмкіндіктері](#жобаның-мүмкіндіктері)
+- [Технологиялар](#технологиялар)
+- [Жергілікті іске қосу](#жергілікті-іске-қосу)
+- [Қоршаған орта айнымалылары](#қоршаған-орта-айнымалылары)
+- [Рөлдер мен жұмыс барысы](#рөлдер-мен-жұмыс-барысы)
+- [Беттер мен бағыттар](#беттер-мен-бағыттар)
+- [Supabase дерекқоры](#supabase-дерекқоры)
+- [Қауіпсіздік және қолжетімділікті шектеу](#қауіпсіздік-және-қолжетімділікті-шектеу)
+- [Тексеру және құрастыру](#тексеру-және-құрастыру)
+- [Жиі кездесетін мәселелер](#жиі-кездесетін-мәселелер)
+- [Жобаның шектеулері](#жобаның-шектеулері)
 
-## Requirements and setup
+## Жобаның мүмкіндіктері
 
-Use Node.js 20 or newer and npm. Install dependencies and create a local environment file:
+### Кандидатқа арналған
 
-    npm ci
-    cp .env.example .env.local
+- Жарияланған әрі белсенді вакансияларды іздеу, сүзу және қарау.
+- Вакансияға түйіндеме таңдап, ілеспе хатпен өтінім беру.
+- Жіберілген өтінімдердің күйін және жұмыс берушінің жауабын көру.
+- Бір немесе бірнеше түйіндеме жасау, өңдеу, негізгі түйіндемені белгілеу және ескісін мұрағаттау.
+- Вакансияларды таңдаулыларға сақтау.
+- Тестілеу, сауалнама, IT бағыттары және оқу мүмкіндіктерін қарау.
+- Профильдегі оқу көрсеткіштері мен дағдыларды қадағалау. Кей оқу барысы осы браузердің жергілікті жадында сақталады.
 
-Set these public Supabase project values in .env.local:
+### Жұмыс берушіге арналған
 
-    NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
-    NEXT_PUBLIC_SUPABASE_ANON_KEY=YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY
+- Компания профилін толтыру және растауға жіберу.
+- Вакансия жасау, өңдеу, уақытша тоқтату және қайта белсендіру.
+- Өз вакансияларына түскен өтінімдерді қарау, кандидат мәліметтері мен тіркелген түйіндемені көру.
+- Өтінім күйін жұмыс беруші аккаунты атынан жаңарту.
+- Кандидаттарға шақыру немесе жұмыс ұсынысын жіберу.
 
-Use the project URL and publishable/anon key from Supabase Project Settings → API Keys. Never put a service-role key in the browser, NEXT_PUBLIC variables, or a committed file. Restart the dev server after changing environment variables.
+Компанияның заңды атауы мен БСН-ін компания өзі енгізеді. Бұл деректерді әкімші компания атынан өзгерте алмайды. Міндетті деректер толтырылып, профиль тексеруден өтпейінше вакансия жариялау ашылмайды.
 
-    npm run dev
+### Әкімшіге арналған
 
-The local app opens at http://localhost:3000.
+- Пайдаланушылар, жұмыс берушілер, вакансиялар және өтінімдер туралы деректерді қарау.
+- Компанияның растау өтінімін тексеру.
+- Пайдаланушы рөлдерін, аккаунт күйін, бұғаттау мен мұрағаттау әрекеттерін басқару.
+- IT мүмкіндіктерін, бағыттарды, тесттер мен сауалнамаларды басқару.
+- Пікірлерді, әрекеттер журналын және есептерді қарау.
+- Вакансия мен өтінім күйлерін тек көру. Әкімші кандидат пен жұмыс беруші арасындағы өтінім күйін өзгерте алмайды және өтінімді өшіре алмайды.
 
-## Useful commands
+## Технологиялар
 
-    npm run dev
-    npm run lint
-    npx tsc --noEmit
-    npm run build
-    npm start
+- **Next.js 16** — App Router негізіндегі веб-қосымша.
+- **React 19** және **TypeScript 5** — интерфейс пен типтер.
+- **Tailwind CSS 4** — стильдер мен бейімделетін орналасу.
+- **Supabase Auth** — тіркелу, кіру, сессия және профильмен байланыстыру.
+- **Supabase PostgreSQL** — аккаунттар, компания профилі, вакансиялар, өтінімдер және түйіндемелер.
+- **Supabase JS / SSR** — клиент пен сервер жағындағы Supabase байланысы.
+- **React Icons** — интерфейс иконкалары.
 
-There is no automated end-to-end test suite configured at this time. Lint, TypeScript, and production build results are not substitutes for exercising authenticated workflows against Supabase.
+Дерекқор аккаунттарға және жұмыс барысының негізгі жазбаларына арналған ортақ дереккөз. Оқу барысының кейбір көрсеткіштері мен интерфейс баптаулары `localStorage` ішінде сақталады; олар басқа браузерге немесе құрылғыға автоматты түрде көшірілмейді.
 
-## Main routes
+## Жергілікті іске қосу
 
-| Route | Purpose |
+### Қажетті құралдар
+
+- Node.js 20 немесе одан жаңа нұсқа.
+- npm.
+- Қосымшаға арналған Supabase жобасы және оның URL мен жария кілті.
+
+### Орнату
+
+```bash
+npm ci
+cp .env.example .env.local
+```
+
+`.env.local` файлын ашып, Supabase мәндерін толтырыңыз. Кейін әзірлеу серверін іске қосыңыз:
+
+```bash
+npm run dev
+```
+
+Қосымша әдетте [http://localhost:3000](http://localhost:3000) мекенжайында ашылады. Орта айнымалыларын өзгерткеннен кейін серверді тоқтатып, қайта іске қосыңыз.
+
+## Қоршаған орта айнымалылары
+
+`.env.example` ішінде мына екі айнымалы бар:
+
+| Айнымалы | Міндетті | Мақсаты |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Иә | Supabase жобасының URL мекенжайы |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Иә | Браузерде қолдануға болатын Supabase publishable/anon кілті |
+
+Мысалы:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY
+```
+
+Мәндерді Supabase жобасының **Project Settings → API** бөлімінен алыңыз. `service_role` кілтін браузер кодына, `NEXT_PUBLIC_` айнымалысына немесе Git репозиторийіне ешқашан қоспаңыз. `.env.local` жария репозиторийге жіберілмеуі керек.
+
+## Рөлдер мен жұмыс барысы
+
+### Кандидаттың вакансияға өтінімі
+
+1. Кандидат аккаунтқа кіреді және түйіндеме дайындайды.
+2. Кандидат тек жарияланған, белсенді және расталған вакансияны таңдай алады.
+3. Өтінім түйіндемемен және ілеспе хатпен бірге жіберіліп, Supabase дерекқорына жазылады.
+4. Жұмыс беруші өз вакансияларына түскен өтінімдерді көреді және олардың күйін жаңартады.
+5. Кандидат өз өтінімінің ағымдағы күйін қарайды.
+6. Әкімші өтінімді тек қарайды; әкімші интерфейсінде күйді өзгерту немесе өшіру әрекеттері жоқ.
+
+### Компанияны растау және вакансия жариялау
+
+1. Жұмыс беруші компанияның негізгі мәліметтерін өзі енгізеді.
+2. Жұмыс беруші профильді растауға жібереді.
+3. Әкімші компания мәліметтерін қарап, растау шешімін береді.
+4. Расталған компания ғана вакансия жариялай алады.
+5. Вакансия да жария каталогқа шықпас бұрын тиісті тексеруден өтеді.
+
+Тексеру автоматты түрде орындалады деп есептемеңіз: компанияның шынайылығын тексеру Supabase жобасындағы қолданыстағы дерек пен әкімші қарауына тәуелді.
+
+## Беттер мен бағыттар
+
+### Қоғамдық және тіркелмеген беттер
+
+| Бағыт | Мақсаты |
 | --- | --- |
-| / | Public landing page |
-| /jobs and /jobs/[id] | Vacancy search, details, and candidate application |
-| /resume | Candidate resume management |
-| /profile | Candidate profile and learning progress |
-| /test and /survey | Assessments and career-interest survey |
-| /opportunities | IT learning opportunities |
-| /employer/profile | Employer/company profile and verification request |
-| /employer/vacancies | Employer vacancy management |
-| /employer/vacancies/new | Create a vacancy |
-| /employer/applications | Review received applications and update their status |
-| /admin | Admin dashboard |
-| /admin/employers | Employer verification review |
-| /admin/vacancies | Vacancy moderation |
-| /admin/applications | Application overview |
-| /admin/reports | Admin reporting |
+| `/` | Ашық басты бет |
+| `/start` | Кіру, тіркелу және рөлді таңдау ағыны |
+| `/forgot-password` | Құпиясөзді қалпына келтіруді бастау |
+| `/reset-password` | Қалпына келтіру сілтемесінен кейін құпиясөз орнату |
+| `/jobs` | Ашық вакансияларды іздеу |
+| `/jobs/[id]` | Вакансия мәліметі мен өтінім беру |
+| `/opportunities` | IT оқу және мансап мүмкіндіктері |
+| `/feedback` | Пікір қалдыру |
 
-Access is role-dependent. Candidate applications require an active candidate account and an active resume. Employers need a verified company to publish vacancies; vacancies are separately reviewed before becoming public. Admin actions are checked in Supabase functions and policies as well as in the interface.
+### Кандидат беттері
 
-## Supabase database
+| Бағыт | Мақсаты |
+| --- | --- |
+| `/profile` | Кандидат кабинеті мен оқу көрсеткіштері |
+| `/profile/[section]` | Кабинеттің ішкі бөлімі: таңдаулылар, өтінімдер, оқу жоспары сияқты бөлімдер |
+| `/resume` | Түйіндемені жасау және басқару |
+| `/candidate/applications` | Кандидат өтінімдерінің тізімі |
+| `/candidate/applications/[id]` | Өтінім мәліметі |
+| `/me/applications` және `/me/applications/[id]` | Бұрынғы өтінім сілтемелерін кандидат беттеріне бағыттау |
+| `/me/offers` | Жұмыс берушіден келген ұсыныстар |
+| `/test` | Білім тесттері |
+| `/survey` | Қызығушылық пен бағытқа арналған сауалнамалар |
+| `/account` | Аккаунт баптаулары |
 
-The SQL files in supabase/migrations are incremental migrations for the existing ITalent database. They assume the base application tables already exist, including profiles, vacancies, applications, and the legacy resume table. They are not a complete empty-database bootstrap.
+### Жұмыс беруші беттері
 
-Before changing a database with real users, make a backup. Review and apply every migration in filename order in the Supabase SQL Editor, or use the Supabase CLI after linking the intended project and reviewing the pending migration plan. Do not paste migrations into an unrelated project.
+| Бағыт | Мақсаты |
+| --- | --- |
+| `/employer` | Жұмыс беруші кабинеті |
+| `/employer/profile` | Компания деректері және растау өтінімі |
+| `/employer/vacancies` | Өз вакансияларын қарау және басқару |
+| `/employer/vacancies/new` | Вакансия жасау |
+| `/employer/vacancies/[id]` | Вакансия және оған түскен өтінімдер |
+| `/employer/vacancies/[id]/edit` | Вакансияны өңдеу |
+| `/employer/applications` | Компанияның өтінімдері |
+| `/employer/applications/[id]` | Өтінім, кандидат және түйіндеме мәліметтері |
 
-The migrations cover admin permissions and audit logs, employer verification, vacancy moderation, resume/application integrity, application access policies, auth/profile synchronization, and IT opportunities. The December 11 migrations add employer application details and restrict company identity/BIN changes to the owning employer account. Apply migrations in filename order, then verify the project schema and policies in Supabase. Existing projects may contain hand-created triggers or tables not represented in this repository.
+### Әкімші беттері
 
-### Authentication URLs
+| Бағыт | Мақсаты |
+| --- | --- |
+| `/admin` | Әкімші панелінің шолуы |
+| `/admin/users` және `/admin/users/[id]` | Аккаунттар мен пайдаланушы профилі |
+| `/admin/employers` | Жұмыс берушілерді қарау және растау |
+| `/admin/vacancies` | Вакансияларды тек көру |
+| `/admin/applications` | Өтінімдерді тек көру |
+| `/admin/opportunities` және `/admin/opportunities/[id]` | IT мүмкіндіктерін басқару |
+| `/admin/directions` және `/admin/directions/[id]` | Бағыттар каталогын басқару |
+| `/admin/assessments` | Тесттер мен сауалнамалар каталогы |
+| `/admin/assessments/new` және `/admin/assessments/[kind]/[id]` | Бағалау материалдарын жасау және өңдеу |
+| `/admin/reviews` | Пікірлерді қарау және өңдеу |
+| `/admin/reports` | Есептер мен статистика |
+| `/admin/logs` | Әкімшілік әрекеттер журналы |
+| `/admin/settings` | Әкімші баптаулары |
+| `/admin/profile` | Әкімші профилі |
 
-In Supabase Authentication → URL Configuration, configure the deployed site URL and allow these callback paths:
+Жеке бағыттарға өту рөл бойынша шектеледі. Бетке сілтемені жасыру ғана қауіпсіздік шарасы емес: дерекқордағы RLS саясаты мен функция рұқсаттары да дұрыс орнатылуы тиіс.
 
-- http://localhost:3000/auth/callback
-- https://YOUR_DOMAIN/auth/callback
+## Supabase дерекқоры
 
-Replace the production example with the real domain. Password reset uses the callback and then /reset-password.
+### Маңызды ескерту
 
-### Application and verification flow
+`supabase/migrations` ішіндегі SQL файлдары бұрыннан бар ITalent дерекқорына арналған бірізді өзгерістер. Репозиторийде жаңа Supabase жобасын нөлден құратын толық бастапқы схема жоқ. Алдыңғы орнатуда кемінде `public.profiles`, `public.vacancies`, `public.applications` және түйіндемеге арналған кестелер болуы керек.
 
-1. A candidate signs in, creates a resume, and applies to an approved, active vacancy.
-2. Supabase validates the candidate, vacancy, and resume, then stores the application and snapshots the vacancy/employer identifiers.
-3. The employer reviews applications for vacancies belonging to that employer and can update application status through a checked database function.
-4. Admins review employer verification and vacancy moderation separately.
+### Миграцияларды қолдану
 
-Employer notification records and triggers may already have been configured directly in a Supabase project. They are not currently defined by the migrations in this repository; verify the notifications table, its owner-only RLS policies, Realtime publication, and application notification trigger in the target project. Application notifications should link to /employer/applications or the vacancy-specific application filter.
+1. Дұрыс Supabase жобасын таңдағаныңызды тексеріңіз.
+2. Нақты пайдаланушы деректері бар жобада сақтық көшірме жасаңыз.
+3. `supabase/migrations/` ішіндегі файлдарды атауы бойынша өсу ретімен қараңыз.
+4. SQL Editor арқылы ретімен орындаңыз немесе Supabase CLI қолдансаңыз, жобаға байланыстырып, жоспарланған өзгерістерді алдымен қарап шығыңыз.
+5. Орындағаннан кейін кестелерді, функцияларды, триггерлерді және RLS саясаттарын тексеріңіз.
 
-## Current verification notes
+Миграцияларды бөтен Supabase жобасына орындамаңыз. Бұл README миграцияны серверге өзі қолданбайды.
 
-The repository contains no checked-in baseline schema or automated browser tests. A successful build confirms compilation and static route generation only; it does not prove that the connected Supabase project has every migration, correct RLS policies, Realtime enabled, or production credentials configured. Validate candidate, employer, and admin flows with separate test accounts in a non-production project before release.
+### Репозиторийдегі миграциялар
+
+| Миграция | Қысқаша мазмұны |
+| --- | --- |
+| `20261121000001_admin_content_and_editing.sql` | Әкімші мазмұн және әкімшілік әрекеттері |
+| `20261121000002_assessment_management.sql` | Тест/сауалнама материалдарын басқару |
+| `20261122000001_admin_panel_full.sql` | Әкімші панелінің бастапқы кестелері мен функциялары |
+| `20261123000001_resumes_hh_vacancy.sql` | Түйіндеме және вакансия логикасы |
+| `20261126_resumes.sql` | Түйіндемелер схемасына өзгерістер |
+| `20261128000001_admin_safe_archive.sql` | Аккаунттарды қауіпсіз мұрағаттау |
+| `20261128000002_employer_verification_gate.sql` | Компания расталуын вакансия жариялауға шарт ету |
+| `20261128000003_resume_and_application_integrity.sql` | Түйіндеме мен өтінім тұтастығын тексеру |
+| `20261128000004_admin_registration_and_visibility.sql` | Әкімші көрінісі, тіркелу және статус функциялары |
+| `20261128000005_admin_profile_visibility.sql` | Профильдерді әкімшіге көрсету саясаты |
+| `20261128000006_admin_role_management.sql` | Рөлдерді әкімші тарапынан басқару |
+| `20261128000007_admin_vacancies_read_only.sql` | Әкімшіге вакансияны тікелей өңдеуді шектеу |
+| `20261128000008_admin_application_read.sql` | Әкімшіге өтінімдерді оқуға рұқсат беру |
+| `20261128000009_auth_profile_sync.sql` | Auth аккаунты мен профильді байланыстыру |
+| `20261207000001_application_access_policies.sql` | Өтінімдерді жұмыс беруші мен кандидатқа рөл бойынша көрсету және жұмыс беруші статусын жаңарту |
+| `20261208000001_it_opportunities.sql` | IT мүмкіндіктер кестесі мен саясаттары |
+| `20261208000002_initial_it_opportunities.sql` | Бастапқы IT мүмкіндіктері |
+| `20261208000003_admin_employer_one_click_review.sql` | Компанияны әкімші панелінен қарау функциясы |
+| `20261208000004_fix_vacancies_guard_role_variable.sql` | Вакансия триггеріндегі рөл тексеруін түзету |
+| `20261211000001_employer_application_details.sql` | Жұмыс берушіге өз өтінімдері, кандидат және түйіндеме мәліметтерін қауіпсіз беру |
+| `20261211000002_employer_profile_owner_only.sql` | Компанияның заңды мәліметтерін тек иесіне өзгертуге рұқсат ету |
+| `20261211000003_admin_vacancies_applications_read_only.sql` | Әкімшіге вакансия мен өтінімдерді тек оқуға қалдыру |
+
+Соңғы миграция әкімшіге арналған веб-бетпен бірге дерекқор деңгейіндегі шектеулерді де қосады: әкімші өтінімді өзгертіп не өшіре алмайды, ал жұмыс берушінің өзінің өтінім статустарын басқаруы сақталады. Осы SQL Supabase-ке қолданылмайынша, тек интерфейстегі өзгеріс дерекқорға құқықты шектемейді.
+
+### Auth callback мекенжайлары
+
+Supabase ішіндегі **Authentication → URL Configuration** бөлімінде жергілікті және нақты жарияланған сайт мекенжайын рұқсат етіңіз:
+
+- `http://localhost:3000/auth/callback`
+- `https://YOUR_DOMAIN/auth/callback`
+
+`YOUR_DOMAIN` орнына жобаның нақты доменін қойыңыз. Құпиясөзді қалпына келтіру callback-тен кейін `/reset-password` бетіне өтеді.
+
+### Хабарландырулар
+
+Қолданба хабарландыру интерфейсін пайдаланады, бірақ репозиторий миграцияларында `notifications` кестесін және өтінім түскенде хабарландыру жасайтын триггерді анықтайтын SQL жоқ. Кей Supabase жобасында олар қолмен жасалған болуы мүмкін. Нақты жобада кесте бағандарын, пайдаланушыға ғана тиесілі `SELECT/UPDATE` RLS саясаттарын, Realtime жарияланымын және өтінім триггерін бөлек тексеріңіз. Әкімші интерфейсінде хабарландыру белгішесі әдейі көрсетілмейді.
+
+## Қауіпсіздік және қолжетімділікті шектеу
+
+- Браузерге тек `NEXT_PUBLIC_SUPABASE_URL` және жария publishable/anon кілті беріледі.
+- Құпия кілт пен `service_role` кілті клиентке немесе репозиторийге кірмейді.
+- Пайдаланушы деректері рөл мен иелікке қарай RLS саясаты арқылы шектеледі.
+- Жұмыс беруші тек өз вакансияларының өтінімдерін қарайды және олардың күйін жаңартады.
+- Компанияның атауы мен БСН-ін компания иесі ғана өңдей алады.
+- Әкімші вакансия және өтінім күйін тек көреді; өзгерту құқықтары арнайы миграцияда қайтарылады.
+- UI-де жасырылған батырма дерекқорда рұқсатты жоймайды. Миграциялар да қолданылған болуы керек.
+- Бөгде Supabase аккаунтының кілттерін жобаға қоймаңыз.
+
+## Тексеру және құрастыру
+
+```bash
+npm run lint
+npx tsc --noEmit
+npm run build
+npm start
+```
+
+`npm run start` өндірістік құрастырудан кейін қолданылады. Жобаға автоматтандырылған end-to-end тест жинағы қосылмаған. Тип пен құрастыру тексеруі Supabase рұқсаттарын, Realtime хабарландыруларын немесе барлық рөлдегі нақты пайдаланушы ағындарын дәлелдемейді.
+
+Қолмен тексергенде кандидат, жұмыс беруші және әкімшіге бөлек сынақ аккаунттарын пайдаланыңыз. Жұмыс берушінің өтінім көру құқығын өз компаниясына тиесілі емес вакансияда да тексеріңіз.
+
+## Жиі кездесетін мәселелер
+
+### Supabase URL немесе кілт қатесі
+
+- `.env.local` файлындағы екі мәнді тексеріңіз.
+- `.env.local` жобаның түбірінде тұрғанын қараңыз.
+- Орта айнымалыларын өзгерткеннен кейін `npm run dev` серверін қайта іске қосыңыз.
+- Publishable/anon кілтін қолданыңыз, `service_role` кілтін емес.
+
+### SQL функциясы табылмады немесе schema cache қатесі
+
+- Қате мәтінінде көрсетілген функцияға тиісті миграция қолданылғанын тексеріңіз.
+- SQL Editor-де дұрыс Supabase жобасы ашық тұрғанын тексеріңіз.
+- Миграция сәтті өткеннен кейін schema cache жаңарғанша қысқа уақыт күтіңіз немесе Supabase ұсынған schema reload әрекетін орындаңыз.
+- Миграциядағы синтаксис қатесін жобаның SQL редакторында нақты хабарламамен салыстырыңыз.
+
+### Кандидат немесе жұмыс беруші дерегі көрінбейді
+
+- Кіру сессиясы дұрыс аккаунтқа тиесілі екенін тексеріңіз.
+- Аккаунт профилінің рөлін `public.profiles` кестесімен салыстырыңыз.
+- Қажетті миграциялар мен RLS саясаттарының Supabase жобасында барын тексеріңіз.
+- Жұмыс беруші ретінде тек өз компанияңызға тиесілі вакансиялар сұралып тұрғанын тексеріңіз.
+
+### Компания вакансия жариялай алмайды
+
+- Компания профиліндегі міндетті деректерді толтырғанын тексеріңіз.
+- БСН-нің 12 цифр екенін тексеріңіз.
+- Компания расталғанын және аккаунт бұғатталмағанын қараңыз.
+- Компанияны растау және вакансия жариялау миграциялары толық қолданылғанын тексеріңіз.
+
+### Хабарландыру ашылмайды немесе келмейді
+
+- `notifications` кестесі мен триггері осы репозиторийдің барлық орнатуларында миграциямен қамтамасыз етілмейтінін ескеріңіз.
+- Supabase-та кесте бар-жоғын, Realtime қосылғанын, RLS саясатын және триггердің өтінімге дұрыс байланысқанын тексеріңіз.
+- Сілтеменің `/employer/applications` бағытына немесе нақты вакансия өтінімдеріне апаратынын тексеріңіз.
+
+## Жобаның шектеулері
+
+- Репозиторийде бос дерекқорға арналған толық бастапқы схема жоқ; жаңа жобаға тікелей барлық миграцияны қолдану жеткіліксіз болуы мүмкін.
+- Миграциялардың орындалған-орындалмағаны осы кодтан автоматты түрде анықталмайды. Оны Supabase жобасынан тексеру қажет.
+- Хабарландыру кестесі мен өтінім хабарландыру триггері кей ортада қолмен бапталған; репозиторийде олардың толық SQL анықтамасы жоқ.
+- Кейбір оқу көрсеткіштері браузердің жергілікті жадында тұрады және құрылғылар арасында синхрондалмайды.
+- Жобаға автоматтандырылған браузер сценарийлері қосылмаған; сыртқы Supabase конфигурациясын бөлек сынау қажет.
+
+## Лицензия және үлес қосу
+
+`package.json` жобаны жеке (`private`) жоба деп белгілейді; осы репозиторийде жеке лицензия файлы жоқ. Өзгеріс енгізгенде алдымен `git status` арқылы басқа жұмыс өзгерістерін тексеріп, кейін ғана өз файлыңызды коммитке қосыңыз. Дерекқорға әсер ететін өзгерістерді жаңа реттелген миграцияға енгізіп, осы README мен `supabase/README.md` құжаттарын бірге жаңартыңыз.

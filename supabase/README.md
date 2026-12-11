@@ -1,42 +1,67 @@
-# Supabase database setup
+# Supabase дерекқоры
 
-This folder contains incremental SQL migrations for the existing ITalent Supabase database.
+Бұл бума ITalent жобасының Supabase PostgreSQL дерекқорына арналған SQL миграцияларын қамтиды. Миграциялар бар дерекқорға кезең-кезеңімен өзгеріс енгізеді.
 
-## Important
+## Назар аударыңыз
 
-These migrations are not a complete schema bootstrap for a brand-new Supabase project. Earlier project setup already needs the base tables used by the app, especially public.profiles, public.vacancies, public.applications, and public.resumes. The repository currently does not include a clean-install baseline for those tables.
+Бұл файлдар жаңа Supabase жобасын нөлден құруға арналған толық бастапқы схема емес. Алдыңғы орнатуда жоба қолданатын негізгі кестелер, соның ішінде `public.profiles`, `public.vacancies`, `public.applications` және түйіндемелер кестесі болуы керек. Барлық бастапқы кестелерді құратын baseline SQL осы репозиторийде жоқ.
 
-Before applying schema changes to a database with real accounts, make a backup. Check that the Supabase project is the intended one, then apply every file under migrations in lexicographic filename order using the SQL Editor or a linked Supabase CLI project. Inspect the SQL and resulting RLS policies before using the app.
+Нақты пайдаланушы деректері бар дерекқорды өзгертпес бұрын сақтық көшірме жасаңыз. Миграцияны қолданар алдында Supabase-та дұрыс жобаны таңдағаныңызды тексеріңіз.
 
-## Covered by repository migrations
+## Миграцияны қолдану тәртібі
 
-- Admin directory access, profile management, audit log, and moderation
-- Employer verification request and approval workflow
-- Vacancy creation guards and moderation
-- Resume ownership, archive, primary selection, and application integrity
-- Candidate and employer application policies and status changes
-- Auth-to-profile synchronization
-- IT opportunities and employer application detail access
-- Employer-only company profile and BIN updates; administrators can review verification without editing company identity fields
-- Read-only administrator access to vacancy and application status data
+1. Жоба түбіріндегі [`README.md`](../README.md) файлын және қолданылатын SQL файлдарын оқыңыз.
+2. Supabase Dashboard → **SQL Editor** бөлімінде дұрыс жобаны таңдаңыз; немесе Supabase CLI қолдансаңыз, сол жобаға байланысқанын тексеріңіз.
+3. `migrations/` ішіндегі SQL файлдарын атауы бойынша өсу ретімен орындаңыз.
+4. Қате шықса, келесі файлға өтпей тұрып қатені түзетіп, миграция орындалғанын тексеріңіз.
+5. Соңында кесте бағандарын, функцияларды, триггерлерді, берілген құқықтар мен RLS саясаттарын тексеріңіз.
 
-The latest employer application migration adds a SECURITY DEFINER RPC that returns only applications belonging to the signed-in employer, plus the related candidate profile and attached resume fields. It avoids giving employers general read access to public.profiles.
+Миграцияны қолдану дерекқорды тікелей өзгертеді. SQL-ді тексермей production дерекқорына қоспаңыз және миграцияны басқа жобаға орындамаңыз.
 
-The December 11 employer profile migration also replaces the old admin profile-edit RPC, blocks authenticated non-owners from changing employer company fields, and allows optional company profile fields to be left blank. Employers still need a valid 12-digit BIN when they request company verification.
+## Қамтылған бағыттар
 
-The December 11 admin read-only migration removes administrator access to vacancy moderation and application status/deletion RPCs, revokes direct application update/delete privileges, and protects applications from administrator writes. Administrators can still view vacancy and application details. Employers continue to manage their own vacancies and application statuses through the existing employer policies and RPCs. Apply `20261211000003_admin_vacancies_applications_read_only.sql` to the Supabase project before relying on these database-level restrictions.
+- Әкімшіге профильдер мен өтінімдерді қауіпсіз көру, әкімшілік журнал және пайдаланушыны басқару.
+- Жұмыс берушіні тексеру және компания профилінің иелігін сақтау.
+- Вакансияны жариялау шарттары мен вакансия деректерінің тұтастығы.
+- Түйіндеме иелігі, мұрағаттау және өтінімге түйіндеме тіркеу.
+- Кандидат өтінімі мен жұмыс берушінің өз вакансиясына қатысты үйлестіруі.
+- Auth пайдаланушысы мен `public.profiles` жазбасын байланыстыру.
+- IT мүмкіндіктері және оларды жариялау.
+- Тесттер мен сауалнамаларды әкімші жағынан басқару.
+- Әкімшіге вакансия/өтінім статустарын өзгертуді шектеу.
 
-## Not currently defined here
+## Маңызды миграциялар
 
-Some live Supabase projects may have manually created notification tables and triggers. This repository does not currently include a migration defining the notifications table or its application notification trigger. Confirm the table columns, user-scoped SELECT/UPDATE RLS, Realtime publication, and application INSERT trigger in the actual Supabase project. Links for new-application notifications should open /employer/applications (optionally with a vacancyId filter).
+- `20261207000001_application_access_policies.sql` жұмыс берушінің тек өз компаниясының өтінімдерін қарауын және өтінім күйін рөл арқылы жаңартуын анықтайды.
+- `20261211000001_employer_application_details.sql` жұмыс берушіге өтінім, кандидат профилі және байланысты түйіндеме мәліметтерін шектеулі функция арқылы қайтарады. Бұл жұмыс берушілерге `public.profiles` кестесін түгел оқуға құқық бермейді.
+- `20261211000002_employer_profile_owner_only.sql` компанияның негізгі заңды деректерін тек иесі өзгертуін қамтамасыз етеді. Қосымша компания мәліметтерін бос қалдыруға болады, бірақ тексеруге жіберу үшін 12 цифрлық БСН жарамды болуы керек.
+- `20261211000003_admin_vacancies_applications_read_only.sql` әкімшіге вакансиялар мен өтінімдерді тек оқуға қалдырады. Әкімші өтінім статусын өзгерте алмайды немесе өтінімді өшіре алмайды. Жұмыс берушілердің өз вакансиясы бойынша өтінім күйін жаңартуы жалғасады.
 
-## Auth redirects
+Соңғы миграцияны Supabase-та қолданбайынша, әкімші интерфейсіндегі read-only көрініс дерекқор рұқсатын өздігінен шектемейді.
 
-In Supabase Authentication → URL Configuration, allow:
+## Репозиторийде жоқ немесе қолмен бапталуы мүмкін нәрселер
 
-- http://localhost:3000/auth/callback
-- https://YOUR_DOMAIN/auth/callback
+Кей Supabase жобасында `notifications` кестесі мен өтінімге хабарландыру жасайтын триггер қолмен жасалған болуы мүмкін. Бұл репозиторийде хабарландырулар үшін толық SQL миграциясы жоқ. Нақты ортадан мыналарды тексеріңіз:
 
-Set the production Site URL to the deployed site. Use the real domain in place of the example.
+- `notifications` кестесінің бағандары;
+- пайдаланушы өз хабарламасын ғана оқып, оқылған күйін жаңартатын RLS саясаты;
+- Supabase Realtime жарияланымы;
+- өтінім жазылғанда хабарландыру жасайтын триггер;
+- хабарландыру сілтемесінің `/employer/applications` бағытына апаруы.
 
-Never expose a service-role key in browser code, a NEXT_PUBLIC variable, or a committed file. The app only needs the project URL and public publishable/anon key in its local environment.
+## Auth callback баптауы
+
+Supabase Dashboard → **Authentication → URL Configuration** бөлімінде жергілікті және production callback мекенжайларын рұқсат етіңіз:
+
+- `http://localhost:3000/auth/callback`
+- `https://YOUR_DOMAIN/auth/callback`
+
+`YOUR_DOMAIN` мәнін жарияланған сайт доменіне ауыстырыңыз. Site URL мәні де сол доменге сәйкес болсын. Құпиясөзді қалпына келтіру callback-тен соң `/reset-password` бағытына өтеді.
+
+## Қауіпсіздік
+
+- `service_role` кілтін браузерге, `NEXT_PUBLIC_*` айнымалысына немесе Git репозиторийіне қоймаңыз.
+- Клиентке Supabase URL және publishable/anon кілті ғана беріледі.
+- Әр рөлдің дерекке қолжетімділігі RLS пен қауіпсіз SQL функцияларымен тексерілуі керек.
+- Әкімші немесе жұмыс беруші функциясына жаңа құқық қоспас бұрын бұрынғы `GRANT/REVOKE` және кесте саясаттарын тексеріңіз.
+- Миграция қолданылғаннан кейін сынақ аккаунттарымен кандидат, жұмыс беруші және әкімші құқықтарын бөлек тексеріңіз.
