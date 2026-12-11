@@ -68,7 +68,7 @@ const homes: Record<Role, string> = {
   ADMIN: "/admin",
 };
 
-// Visitors who are not signed in can still find the place to leave feedback.
+// Keep guest shortcuts on public pages, but omit them from the sign-in screen.
 const guestLinks: MenuItem[] = [
   { href: "/opportunities", label: "IT мүмкіндіктер|IT-возможности|IT opportunities" },
   { href: "/feedback", label: "Пікір қалдыру|Оставить отзыв|Leave feedback" },
@@ -83,7 +83,9 @@ export default function Header() {
   const [navPinned, setNavPinned] = useState(false);
   const navExpanded = navHovered || navPinned;
 
-  const links: MenuItem[] = user ? menus[user.role] ?? [] : guestLinks;
+  const guestNavigationVisible = !path.startsWith("/start");
+  const showNavigation = user ? user.role !== "ADMIN" : guestNavigationVisible;
+  const links: MenuItem[] = user ? menus[user.role] ?? [] : guestNavigationVisible ? guestLinks : [];
   const home = user ? homes[user.role] ?? "/profile" : "/start";
   const active = (h: string) => path === h || (h !== "/admin" && h !== "/employer" && path.startsWith(h + "/"));
 
@@ -117,7 +119,7 @@ export default function Header() {
           <span className="text-[25px] font-black leading-none tracking-[-0.055em] text-ink">{BRAND}</span>
           <span className="ml-1.5 mt-4 h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
         </Link>
-        {user?.role !== "ADMIN" && <button type="button" aria-label={t("Навигацияны ашу|Открыть навигацию|Open navigation")} aria-expanded={menuOpen} aria-controls="site-mobile-nav" onClick={() => setMenuOpen(true)} className="grid h-10 w-10 place-items-center rounded-xl border border-line text-brand shadow-sm transition hover:bg-soft xl:hidden"><FiMenu className="h-5 w-5" /></button>}
+        {showNavigation && <button type="button" aria-label={t("Навигацияны ашу|Открыть навигацию|Open navigation")} aria-expanded={menuOpen} aria-controls="site-mobile-nav" onClick={() => setMenuOpen(true)} className="grid h-10 w-10 place-items-center rounded-xl border border-line text-brand shadow-sm transition hover:bg-soft xl:hidden"><FiMenu className="h-5 w-5" /></button>}
         <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
           {user && <NotificationBell />}
           <LangSwitch />
@@ -127,7 +129,7 @@ export default function Header() {
       </div>
     </header>
 
-    {user?.role !== "ADMIN" && <aside
+    {showNavigation && <aside
         aria-label={t("Негізгі навигация|Основная навигация|Primary navigation")}
         onMouseEnter={() => setNavHovered(true)}
         onMouseLeave={() => setNavHovered(false)}
@@ -142,7 +144,7 @@ export default function Header() {
       {sideLinks()}
     </aside>}
 
-    {menuOpen && user?.role !== "ADMIN" && <div className="fixed inset-0 z-[70] xl:hidden">
+    {menuOpen && showNavigation && <div className="fixed inset-0 z-[70] xl:hidden">
       <button type="button" aria-label={t("Навигацияны жабу|Закрыть навигацию|Close navigation")} onClick={() => setMenuOpen(false)} className="absolute inset-0 cursor-default bg-slate-950/45 backdrop-blur-[2px]" />
       <aside id="site-mobile-nav" role="dialog" aria-modal="true" aria-label={t("Негізгі навигация|Основная навигация|Primary navigation")} className="group/nav absolute inset-y-0 left-0 flex w-[min(300px,84vw)] flex-col border-r border-line bg-sf p-4 shadow-2xl" style={{ animation: "drawerIn .24s cubic-bezier(.2,.8,.2,1) both" }}>
         <div className="mb-5 flex items-center justify-between border-b border-line pb-4">

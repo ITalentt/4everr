@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { FiMoon, FiSun } from "react-icons/fi";
 import { useI18n } from "@/lib/i18n";
 
 export default function ThemeToggle() {
@@ -21,8 +22,8 @@ export default function ThemeToggle() {
   }
 
   return (
-    <button onClick={toggle} aria-label={t("Жарық/қараңғы режимді ауыстыру|Переключить светлую/тёмную тему|Toggle light/dark mode")} className="w-9 h-9 rounded-full border border-line grid place-items-center hover:bg-soft">
-      {dark ? "☀️" : "☾"}
+    <button onClick={toggle} aria-label={t("Жарық/қараңғы режимді ауыстыру|Переключить светлую/тёмную тему|Toggle light/dark mode")} className="w-9 h-9 rounded-full border border-line grid place-items-center text-ink hover:bg-soft" title={t(dark ? "Жарық режим|Светлая тема|Light theme" : "Қараңғы режим|Тёмная тема|Dark theme")}>
+      {dark ? <FiSun aria-hidden="true" className="h-[18px] w-[18px]" /> : <FiMoon aria-hidden="true" className="h-[18px] w-[18px]" />}
     </button>
   );
 }
