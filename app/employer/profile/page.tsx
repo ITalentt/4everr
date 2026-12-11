@@ -75,13 +75,25 @@ export default function CompanyProfilePage() {
   }
 
   async function requestVerification() {
-    if (!saved || !user) return;
+    if (!user) return;
+    const bin = draft.bin.replace(/\D/g, "");
+    if (draft.name.trim().length < 2) {
+      setErr(t("Компанияның ресми атауын толтырыңыз.|Укажите официальное название компании.|Enter the registered company name."));
+      return;
+    }
+    if (!/^\d{12}$/.test(bin)) {
+      setErr(t("Растау үшін 12 таңбалы БСН енгізіңіз.|Для проверки укажите 12-значный БИН.|Enter a 12-digit business ID to request verification."));
+      return;
+    }
+
     setBusy(true);
     setErr("");
     try {
+      await updateCompany(user.id, { ...draft, bin });
+      saveLegacy({ name: draft.name, industry: draft.industry, city: draft.city, size: draft.size, site: draft.website, about: draft.about });
       await requestCompanyVerification();
       await load();
-      toast(t("Тексеруге жіберілді|Отправлено на проверку|Submitted for review"), t("Әкімші компания деректерін тексерген соң жауап шығады.|Администратор проверит данные компании и обновит статус.|An administrator will review the company details and update the status."));
+      toast(t("Тексеруге жіберілді|Отправлено на проверку|Submitted for review"), t("Компания деректері сақталып, әкімшіге тексеруге жіберілді.|Данные компании сохранены и отправлены администратору на проверку.|Company details were saved and sent to an administrator for review."));
     } catch (e) {
       setErr((e as Error).message);
     } finally {
