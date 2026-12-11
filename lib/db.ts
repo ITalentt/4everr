@@ -114,8 +114,11 @@ export async function updateCompany(userId: string, company: CompanyDraft) {
   if (error) throw error;
 }
 
-export async function requestCompanyVerification() {
-  const { error } = await supabase().rpc("request_my_employer_verification");
+export async function requestCompanyVerification(userId: string) {
+  const client = supabase();
+  const { data: auth, error: authError } = await client.auth.getUser();
+  if (authError || auth.user?.id !== userId) throw new Error("Растауға тек осы жұмыс беруші аккаунты жібере алады");
+  const { error } = await client.rpc("request_my_employer_verification");
   if (error) throw error;
 }
 

@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { createTemporaryAuthClient, hasSupabaseConfig, supabase } from "@/lib/supabase/client";
 
@@ -96,6 +96,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [accounts, setAccounts] = useState<SavedAccount[]>([]);
   const [ready, setReady] = useState(!hasSupabaseConfig);
+  const authSyncVersion = useRef(0);
 
   const remember = (session: Session, profile: User) => {
     const entries = readStoredAccounts();
@@ -123,18 +124,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!hasSupabaseConfig) return () => { active = false; };
     const client = supabase();
     const sync = async (session: Session | null) => {
+      const version = ++authSyncVersion.current;
       if (!session?.user) {
-        if (active) setUser(null);
+        if (active && version === authSyncVersion.current) setUser(null);
         return;
       }
       try {
-        const p = await loadProfile(session.user.id, session.user.email ?? "");
-        if (active && p && !p.banned) {
-          remember(session, p);
+        const p = await loadProfileWithClient(client, session.user.id, session.user.email ?? "");
+        const { data: current } = await client.auth.getSession();
+        const stillCurrent = current.session?.user.id === session.user.id;
+        if (!active || version !== authSyncVersion.current || !stillCurrent) return;
+        if (p && !p.banned) {
+          remember(current.session!, p);
           setUser(p);
-        } else if (active) setUser(null);
+        } else {
+          setUser(null);
+        }
       } catch {
-        if (active) setUser(null);
+        if (active && version === authSyncVersion.current) setUser(null);
       }
     };
     const timeout = window.setTimeout(() => { if (active) setReady(true); }, 7000);
@@ -204,6 +211,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return { error: error?.message ?? E_WRONG, role: null };
     }
     const profile = await loadProfileWithClient(client, data.session.user.id, data.session.user.email ?? target.email);
+    const { data: latest } = await client.auth.getSession();
+    if (latest.session?.user.id !== target.id) return { error: "Аккаунт ауысып кетті. Қажетті аккаунтты қайта таңдаңыз.", role: null };
     if (!profile || profile.banned) {
       removeSavedAccount(id);
       await client.auth.signOut({ scope: "local" });

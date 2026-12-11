@@ -91,7 +91,7 @@ export default function CompanyProfilePage() {
     try {
       await updateCompany(user.id, { ...draft, bin });
       saveLegacy({ name: draft.name, industry: draft.industry, city: draft.city, size: draft.size, site: draft.website, about: draft.about });
-      await requestCompanyVerification();
+      await requestCompanyVerification(user.id);
       await load();
       toast(t("Тексеруге жіберілді|Отправлено на проверку|Submitted for review"), t("Компания деректері сақталып, әкімшіге тексеруге жіберілді.|Данные компании сохранены и отправлены администратору на проверку.|Company details were saved and sent to an administrator for review."));
     } catch (e) {
