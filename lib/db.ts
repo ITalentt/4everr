@@ -100,10 +100,12 @@ export async function fetchCompany(userId: string): Promise<CompanyInfo> {
 
 async function assertEmployerSession(userId: string) {
   const client = supabase();
-  const { data: sessionData, error: sessionError } = await client.auth.getSession();
+  // Refresh before the RPC so the request is sent with the latest Supabase JWT,
+  // not a stale access token left behind during an account switch.
+  const { data: sessionData, error: sessionError } = await client.auth.refreshSession();
   const sessionUser = sessionData.session?.user;
   if (sessionError || !sessionUser || sessionUser.id !== userId) {
-    throw new Error("Сайттағы аккаунт пен белсенді Supabase сессиясы сәйкес емес. Аккаунттан шығып, қайта кіріңіз.");
+    throw new Error("Жаңартылған Supabase сессиясы сайттағы аккаунтпен сәйкес емес. Аккаунттан шығып, қайта кіріңіз.");
   }
   const { data: profile, error: profileError } = await client
     .from("profiles")
@@ -131,7 +133,7 @@ export async function updateCompany(userId: string, company: CompanyDraft) {
   });
   if (error) {
     if (/Company profile can only be edited by its employer account/i.test(error.message)) {
-      throw new Error("Браузер сессиясында EMPLOYER рөлі көрініп тұр, бірақ SQL функциясы басқа auth.uid() алып жатыр. Сайт пен Supabase Auth сессиясы әлі сәйкеспейді.");
+      throw new Error("Токен жаңартылды, бірақ SQL функциясы аккаунт рөлін әлі қабылдамады. Белсенді аккаунт пен Supabase Auth сессиясын тексеру керек.");
     }
     throw error;
   }
