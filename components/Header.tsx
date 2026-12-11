@@ -79,6 +79,9 @@ export default function Header() {
   const { user } = useAuth();
   const { t } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [navHovered, setNavHovered] = useState(false);
+  const [navPinned, setNavPinned] = useState(false);
+  const navExpanded = navHovered || navPinned;
 
   const links: MenuItem[] = user ? menus[user.role] ?? [] : guestLinks;
   const home = user ? homes[user.role] ?? "/profile" : "/start";
@@ -97,10 +100,10 @@ export default function Header() {
     <nav className="grid gap-1.5 overflow-y-auto" aria-label={t("Негізгі навигация|Основная навигация|Primary navigation")}>
       {links.map((item) => {
         const Icon = navIcons[item.href] ?? FiGrid;
-        return <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)} title={t(item.label)} aria-label={t(item.label)} aria-current={active(item.href) ? "page" : undefined} className={`group/item flex min-w-0 items-center gap-3 rounded-2xl border py-2.5 transition ${mobile ? "px-2.5" : "justify-center px-0 group-hover/nav:justify-start group-hover/nav:px-2.5 group-focus-within/nav:justify-start group-focus-within/nav:px-2.5"} ${active(item.href) ? "border-brand/20 bg-soft text-brand" : "border-transparent text-mute hover:border-line hover:bg-bg hover:text-ink"}`}>
+        return <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)} title={!mobile && !navExpanded ? t(item.label) : undefined} aria-label={t(item.label)} aria-current={active(item.href) ? "page" : undefined} className={`group/item flex min-w-0 items-center gap-3 rounded-2xl border py-2.5 transition ${mobile ? "px-2.5" : navExpanded ? "justify-start px-2.5" : "justify-center px-0"} ${active(item.href) ? "border-brand/20 bg-soft text-brand" : "border-transparent text-mute hover:border-line hover:bg-bg hover:text-ink"}`}>
           <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl transition ${active(item.href) ? "bg-brand text-onb shadow-md shadow-brand/20" : "bg-bg text-mute group-hover/item:text-brand"}`}><Icon className="h-[19px] w-[19px]" aria-hidden="true" /></span>
-          <span className={`min-w-0 whitespace-nowrap text-sm font-semibold transition-[width,opacity] duration-150 ${mobile ? "flex-1 opacity-100" : "w-0 flex-none overflow-hidden opacity-0 group-hover/nav:w-auto group-hover/nav:opacity-100 group-focus-within/nav:w-auto group-focus-within/nav:opacity-100"}`}>{t(item.label)}</span>
-          <FiArrowUpRight className={`h-4 shrink-0 transition-[width,opacity] ${mobile ? "w-4 opacity-60" : "w-0 overflow-hidden opacity-0 group-hover/nav:w-4 group-hover/nav:opacity-70 group-focus-within/nav:w-4 group-focus-within/nav:opacity-70"}`} aria-hidden="true" />
+          <span className={`min-w-0 whitespace-nowrap text-sm font-semibold transition-[width,opacity] duration-150 ${mobile ? "flex-1 opacity-100" : navExpanded ? "w-auto flex-1 opacity-100" : "w-0 flex-none overflow-hidden opacity-0"}`}>{t(item.label)}</span>
+          <FiArrowUpRight className={`h-4 shrink-0 transition-[width,opacity] ${mobile ? "w-4 opacity-60" : navExpanded ? "w-4 opacity-70" : "w-0 overflow-hidden opacity-0"}`} aria-hidden="true" />
         </Link>;
       })}
     </nav>
@@ -124,10 +127,17 @@ export default function Header() {
       </div>
     </header>
 
-    {user?.role !== "ADMIN" && <aside aria-label={t("Негізгі навигация|Основная навигация|Primary navigation")} className="group/nav fixed bottom-4 left-4 top-[88px] z-30 hidden w-[64px] flex-col overflow-hidden rounded-[22px] border border-line bg-sf/95 p-2 shadow-xl backdrop-blur-xl transition-[width] duration-200 hover:w-[252px] focus-within:w-[252px] xl:flex">
-      <div className="group/nav-heading mb-3 flex h-10 items-center gap-3 border-b border-line pb-3 group-hover/nav:justify-start group-hover/nav:px-2 group-focus-within/nav:justify-start group-focus-within/nav:px-2 justify-center px-0">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-soft text-brand"><FiGrid className="h-4 w-4" /></span>
-        <span className="w-0 overflow-hidden whitespace-nowrap text-xs font-bold uppercase tracking-[.16em] text-mute opacity-0 transition-[width,opacity] group-hover/nav:w-auto group-hover/nav:opacity-100 group-focus-within/nav:w-auto group-focus-within/nav:opacity-100">{t("Навигация|Навигация|Navigation")}</span>
+    {user?.role !== "ADMIN" && <aside
+        aria-label={t("Негізгі навигация|Основная навигация|Primary navigation")}
+        onMouseEnter={() => setNavHovered(true)}
+        onMouseLeave={() => setNavHovered(false)}
+        className={`group/nav fixed bottom-0 left-0 top-[72px] z-30 hidden flex-col overflow-hidden border-r border-line bg-sf/95 p-2 shadow-lg backdrop-blur-xl transition-[width] duration-200 xl:flex ${navExpanded ? "w-[260px]" : "w-[76px]"}`}
+      >
+      <div className={`mb-3 flex h-12 shrink-0 items-center gap-3 border-b border-line pb-3 transition-[padding] ${navExpanded ? "justify-start px-2" : "justify-center px-0"}`}>
+        <button type="button" aria-label={t("Мәзірді ашу немесе жабу|Открыть или закрыть меню|Toggle navigation panel")} aria-expanded={navExpanded} onClick={() => setNavPinned((value) => !value)} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-soft text-brand transition hover:bg-brand hover:text-white">
+          <FiMenu className="h-5 w-5" aria-hidden="true" />
+        </button>
+        <span className={`overflow-hidden whitespace-nowrap text-sm font-bold text-ink transition-[width,opacity] ${navExpanded ? "w-auto opacity-100" : "w-0 opacity-0"}`}>{t("Навигация|Навигация|Navigation")}</span>
       </div>
       {sideLinks()}
     </aside>}
