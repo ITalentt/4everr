@@ -98,10 +98,28 @@ export async function fetchCompany(userId: string): Promise<CompanyInfo> {
   };
 }
 
+async function assertEmployerSession(userId: string) {
+  const client = supabase();
+  const { data: sessionData, error: sessionError } = await client.auth.getSession();
+  const sessionUser = sessionData.session?.user;
+  if (sessionError || !sessionUser || sessionUser.id !== userId) {
+    throw new Error("Сайттағы аккаунт пен белсенді Supabase сессиясы сәйкес емес. Аккаунттан шығып, қайта кіріңіз.");
+  }
+  const { data: profile, error: profileError } = await client
+    .from("profiles")
+    .select("role")
+    .eq("id", sessionUser.id)
+    .maybeSingle();
+  if (profileError) throw profileError;
+  if (profile?.role !== "EMPLOYER") {
+    throw new Error(`Белсенді аккаунт: ${sessionUser.email ?? sessionUser.id}; profiles.role: ${profile?.role ?? "табылмады"}.`);
+  }
+  return client;
+}
+
 export async function updateCompany(userId: string, company: CompanyDraft) {
-  const { data: auth, error: authError } = await supabase().auth.getUser();
-  if (authError || auth.user?.id !== userId) throw new Error("Өз компанияңыздың деректерін ғана өзгерте аласыз");
-  const { error } = await supabase().rpc("update_my_company_profile", {
+  const client = await assertEmployerSession(userId);
+  const { error } = await client.rpc("update_my_company_profile", {
     p_name: company.name.trim(),
     p_industry: company.industry.trim(),
     p_city: company.city.trim(),
@@ -111,13 +129,16 @@ export async function updateCompany(userId: string, company: CompanyDraft) {
     p_phone: company.phone.trim(),
     p_bin: company.bin.replace(/\D/g, ""),
   });
-  if (error) throw error;
+  if (error) {
+    if (/Company profile can only be edited by its employer account/i.test(error.message)) {
+      throw new Error("Браузер сессиясында EMPLOYER рөлі көрініп тұр, бірақ SQL функциясы басқа auth.uid() алып жатыр. Сайт пен Supabase Auth сессиясы әлі сәйкеспейді.");
+    }
+    throw error;
+  }
 }
 
 export async function requestCompanyVerification(userId: string) {
-  const client = supabase();
-  const { data: auth, error: authError } = await client.auth.getUser();
-  if (authError || auth.user?.id !== userId) throw new Error("Растауға тек осы жұмыс беруші аккаунты жібере алады");
+  const client = await assertEmployerSession(userId);
   const { error } = await client.rpc("request_my_employer_verification");
   if (error) throw error;
 }
