@@ -84,7 +84,7 @@ security definer
 set search_path = public
 as $$
 declare
-  current_role text;
+  profile_role text;
   old_name text;
   old_bin text;
   changed_identity boolean;
@@ -92,9 +92,9 @@ begin
   if auth.uid() is null then raise exception 'Not signed in'; end if;
 
   select role::text, company_name, bin
-    into current_role, old_name, old_bin
+    into profile_role, old_name, old_bin
   from public.profiles where id = auth.uid() for update;
-  if not found or upper(trim(coalesce(current_role, ''))) <> 'EMPLOYER' then
+  if not found or upper(trim(coalesce(profile_role, ''))) <> 'EMPLOYER' then
     raise exception 'Company profile can only be edited by its employer account';
   end if;
 
@@ -142,12 +142,12 @@ language plpgsql
 security definer
 set search_path = public
 as $$
-declare current_name text; current_bin text; current_role text;
+declare current_name text; current_bin text; profile_role text;
 begin
   if auth.uid() is null then raise exception 'Not signed in'; end if;
-  select company_name, bin, role::text into current_name, current_bin, current_role
+  select company_name, bin, role::text into current_name, current_bin, profile_role
   from public.profiles where id = auth.uid() for update;
-  if not found or upper(trim(coalesce(current_role, ''))) <> 'EMPLOYER' then
+  if not found or upper(trim(coalesce(profile_role, ''))) <> 'EMPLOYER' then
     raise exception 'Company profile can only be submitted by its employer account';
   end if;
   if length(trim(coalesce(current_name, ''))) < 2 then raise exception 'Company details are incomplete'; end if;

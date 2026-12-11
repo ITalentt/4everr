@@ -131,12 +131,7 @@ export async function updateCompany(userId: string, company: CompanyDraft) {
     p_phone: company.phone.trim(),
     p_bin: company.bin.replace(/\D/g, ""),
   });
-  if (error) {
-    if (/Company profile can only be edited by its employer account/i.test(error.message)) {
-      throw new Error("Токен жаңартылды, бірақ SQL функциясы аккаунт рөлін әлі қабылдамады. Белсенді аккаунт пен Supabase Auth сессиясын тексеру керек.");
-    }
-    throw error;
-  }
+  if (error) throw error;
 }
 
 export async function requestCompanyVerification(userId: string) {
