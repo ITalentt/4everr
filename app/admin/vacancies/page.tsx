@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n";
-import { FiEye } from "react-icons/fi";
+import { FiCheck, FiEye } from "react-icons/fi";
 import AdminListToolbar from "@/components/AdminListToolbar";
 import AdminLoading from "@/components/AdminLoading";
 
@@ -30,6 +30,8 @@ export default function AdminVacancies() {
   const [loading, setLoading] = useState(true);
   const { t } = useI18n();
   const [err, setErr] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [approvingId, setApprovingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -51,16 +53,37 @@ export default function AdminVacancies() {
 
   useEffect(() => { load(); }, [load]);
 
+  async function approve(row: V) {
+    setApprovingId(row.id);
+    setErr(null);
+    setNotice(null);
+    try {
+      const { error } = await supabase().rpc("admin_set_vacancy_moderation", {
+        target: row.id,
+        new_moderation: "APPROVED",
+        new_expires: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+      });
+      if (error) throw error;
+      setNotice(t("Вакансия мақұлданды және 30 күнге жарияланды.|Вакансия одобрена и опубликована на 30 дней.|Vacancy approved and published for 30 days."));
+      await load();
+    } catch (cause) {
+      setErr(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setApprovingId(null);
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-ink">{t("Вакансиялар|Вакансии|Vacancies")} ({rows.length})</h1>
       </div>
 
-      <p className="text-sm text-mute">{t("Бұл бет тек көруге арналған. Вакансия деректері мен күйлері өзгертілмейді.|Эта страница доступна только для просмотра. Данные и статусы вакансий нельзя менять.|This page is view-only. Vacancy data and statuses cannot be changed here.")}</p>
+      <p className="text-sm text-mute">{t("Вакансия деректері мен белсенді/тоқтатылған күйі тек оқуға арналған. Тексерудегі вакансияны осы жерден мақұлдауға болады.|Данные вакансии и активный/приостановленный статус доступны только для просмотра. Вакансию на проверке можно одобрить здесь.|Vacancy details and active/paused status are read-only. Pending vacancies can be approved here.")}</p>
       <AdminListToolbar search={query} onSearch={setQuery} placeholder="Вакансия, компания немесе қала|Вакансия, компания или город|Search vacancy, company or city" sort={sort} onSort={(value) => setSort(value as Sort)} sortOptions={[{ value: "newest", label: "Жаңадан ескіге|Сначала новые|Newest first" }, { value: "oldest", label: "Ескіден жаңаға|Сначала старые|Oldest first" }, { value: "title", label: "Атауы бойынша|По названию|By title" }, { value: "views", label: "Көп қаралғаны|По просмотрам|Most viewed" }]} filters={<select className="inp min-w-0" value={filter} onChange={(e) => setFilter(e.target.value as Filter)} aria-label={t("Күй бойынша сүзу|Фильтр по статусу|Filter by status")}><option value="ALL">{t("Барлығы|Все|All")}</option><option value="ACTIVE">{t("Белсенді|Активные|Active")}</option><option value="PAUSED">{t("Тоқтатылған|Приостановленные|Paused")}</option></select>} />
 
       {err && <p className="rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-500">{err}</p>}
+      {notice && <p role="status" className="rounded-xl bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700">{notice}</p>}
       {loading && <AdminLoading />}
 
       <div className="overflow-x-auto rounded-2xl border border-line bg-sf">
@@ -74,6 +97,7 @@ export default function AdminVacancies() {
               <th className="px-4 py-3">{t("Жалақы|Зарплата|Salary")}</th>
               <th className="px-4 py-3">{t("Күйі|Статус|Status")}</th>
               <th className="px-4 py-3">{t("Тексеру және мерзім|Модерация и срок|Moderation & expiry")}</th>
+              <th className="px-4 py-3">{t("Әрекет|Действие|Action")}</th>
             </tr>
           </thead>
           <tbody>
@@ -98,10 +122,15 @@ export default function AdminVacancies() {
                     <span className="text-xs text-mute">{t("Жарамдылық мерзімі|Срок действия|Valid until")}: {r.expires_at ? new Date(r.expires_at).toLocaleDateString() : "—"}</span>
                   </div>
                 </td>
+                <td className="px-4 py-3">
+                  {r.moderation === "PENDING" && <button type="button" className="btn btn-p whitespace-nowrap" disabled={approvingId === r.id} onClick={() => void approve(r)}>
+                    <FiCheck className="mr-1 inline" />{approvingId === r.id ? t("Мақұлданып жатыр...|Одобрение...|Approving...") : t("Мақұлдау|Одобрить|Approve")}
+                  </button>}
+                </td>
               </tr>
             );})}
             {rows.length === 0 && !err && !loading && (
-              <tr><td colSpan={7} className="px-4 py-6 text-center text-mute">{t("Вакансия жоқ.|Вакансий нет.|No vacancies.")}</td></tr>
+              <tr><td colSpan={8} className="px-4 py-6 text-center text-mute">{t("Вакансия жоқ.|Вакансий нет.|No vacancies.")}</td></tr>
             )}
           </tbody>
         </table>
